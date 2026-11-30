@@ -175,11 +175,13 @@ def get_datafile_thumbnail(request, pk):
                     return Response({"detail": "No image data"}, status=400)
                 if data.ndim > 2:
                     data = data[0]
-                max_pixels = int(getattr(django_settings, 'THUMBNAIL_MAX_PIXELS', 50_000_000))
+                max_pixels = int(getattr(django_settings, 'THUMBNAIL_MAX_PIXELS', 120_000_000))
                 if int(np.prod(data.shape)) > max_pixels:
                     return Response({"detail": "Image too large for thumbnail"}, status=400)
-                # Replace non-finite
-                data = np.asarray(data, dtype=float)
+                # Average blocks down to about the thumbnail size before stretching: the stretch at full
+                # resolution needs several hundred MB for a 61 MP frame (QHY 600M)
+                from obs_run.sky_view import reduce_image
+                data = reduce_image(data, w)
                 finite = np.isfinite(data)
                 if not finite.any():
                     return Response({"detail": "Invalid image data"}, status=400)

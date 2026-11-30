@@ -63,6 +63,30 @@ def block_factor(width, height, max_dim=DEFAULT_MAX_DIM):
     return max(1, max(int(width), int(height)) // max_dim)
 
 
+def reduce_image(data, max_dim=DEFAULT_MAX_DIM):
+    """
+    2D image averaged in k x k blocks (block_factor) to about max_dim pixels, cropped to whole blocks
+    (covered_size), as float32. Previews stretch the reduced image: the full-resolution stretch of a
+    6252 x 4176 frame took ~1.4 s and ~770 MB, and the averaged image is less noisy.
+    """
+    height, width = data.shape
+    k = block_factor(width, height, max_dim)
+    covered_width, covered_height = covered_size(width, height, max_dim)
+    data = data[:covered_height, :covered_width]
+    if k == 1:
+        return np.asarray(data, dtype=np.float32)
+    if np.issubdtype(data.dtype, np.integer):
+        # No NaN in integer data; averaging in float32 avoids a full-size float copy
+        return data.reshape(covered_height // k, k, covered_width // k, k).mean(axis=(1, 3), dtype=np.float32)
+    data = np.asarray(data, dtype=np.float32)
+    blocks = data.reshape(covered_height // k, k, covered_width // k, k)
+    if np.isfinite(data).all():
+        return blocks.mean(axis=(1, 3))
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore', RuntimeWarning)  # blocks without finite pixels -> NaN
+        return np.nanmean(blocks, axis=(1, 3))
+
+
 def covered_size(width, height, max_dim=DEFAULT_MAX_DIM):
     """Part of the image the preview shows: cropped to whole blocks (at most block-1 pixels at the far edges)."""
     k = block_factor(width, height, max_dim)
@@ -119,19 +143,8 @@ def render_sky_jpeg(path, max_dim=DEFAULT_MAX_DIM):
         data = data[0]
     height, width = data.shape
     check_frame_pixels(int(width), int(height))
-    # Average k x k blocks before stretching: the full-resolution stretch took ~1.4 s and ~770 MB
-    # for a 6252 x 4176 frame, on the reduced image it is a fraction of that (and less noisy)
-    k = block_factor(width, height, max_dim)
-    covered_width, covered_height = covered_size(width, height, max_dim)
-    data = np.asarray(data[:covered_height, :covered_width], dtype=np.float32)
-    if k > 1:
-        blocks = data.reshape(covered_height // k, k, covered_width // k, k)
-        if np.isfinite(data).all():
-            data = blocks.mean(axis=(1, 3))
-        else:
-            with warnings.catch_warnings():
-                warnings.simplefilter('ignore', RuntimeWarning)  # blocks without finite pixels -> NaN
-                data = np.nanmean(blocks, axis=(1, 3))
+    # Average k x k blocks before stretching (scaled_wcs accounts for the cropped edges)
+    data = reduce_image(data, max_dim)
     finite = np.isfinite(data)
     if not finite.any():
         raise ValueError('Invalid image data')

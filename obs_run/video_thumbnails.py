@@ -141,7 +141,7 @@ def render_video_frame_png_isolated(file_path: Path, max_dim: int = 512) -> byte
 
     from django.conf import settings
 
-    max_pixels = int(getattr(settings, 'THUMBNAIL_MAX_PIXELS', 50_000_000))
+    max_pixels = int(getattr(settings, 'THUMBNAIL_MAX_PIXELS', 120_000_000))
     try:
         result = _isolated_video_request({
             'action': 'video_thumbnail', 'path': str(file_path), 'max_dim': max_dim, 'max_pixels': max_pixels,

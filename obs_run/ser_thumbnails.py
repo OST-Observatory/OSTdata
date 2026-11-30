@@ -61,7 +61,7 @@ def check_frame_pixels(width: int, height: int, max_pixels: int | None = None) -
     callers without Django settings (isolated reader process).
     """
     if max_pixels is None:
-        max_pixels = int(getattr(settings, 'THUMBNAIL_MAX_PIXELS', 50_000_000))
+        max_pixels = int(getattr(settings, 'THUMBNAIL_MAX_PIXELS', 120_000_000))
     if width <= 0 or height <= 0:
         raise ValueError('Invalid frame dimensions')
     if width * height > max_pixels:
