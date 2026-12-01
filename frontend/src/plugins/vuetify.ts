@@ -32,6 +32,7 @@ const categoricalLight = {
   'cat-brown': '#795548',
   'cat-cyan': '#006a77',
   'cat-olive': '#646317',
+  'cat-red': '#bb1c18',
 }
 
 const categoricalDark = {
@@ -47,6 +48,7 @@ const categoricalDark = {
   'cat-brown': '#c4a69b',
   'cat-cyan': '#00bed5',
   'cat-olive': '#b3b229',
+  'cat-red': '#f1928f',
 }
 
 const ostdataTheme: ThemeDefinition = {

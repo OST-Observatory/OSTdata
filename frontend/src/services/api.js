@@ -154,6 +154,7 @@ export const api = {
     if (params.file_type) queryParams.file_type = params.file_type
     if (params.binning) queryParams.binning = params.binning
     if (params.instrument) queryParams.instrument = params.instrument
+    if (params.image_filter) queryParams.image_filter = params.image_filter
     if (params.main_target) queryParams.main_target = params.main_target
     if (params.exptime_min != null) queryParams.exptime_min = params.exptime_min
     if (params.exptime_max != null) queryParams.exptime_max = params.exptime_max
@@ -438,6 +439,7 @@ export const api = {
   adminMaintenanceTriggerPlateSolve: () => fetchWithAuth('/admin/maintenance/plate-solving/', { method: 'POST' }),
   adminMaintenanceReEvaluatePlateSolved: () => fetchWithAuth('/admin/maintenance/re-evaluate-plate-solved/', { method: 'POST' }),
   getAllDataFiles: (params = {}) => fetchWithAuth('/runs/datafiles/', { params }),
+  getDataFileFilterNames: (params = {}) => fetchWithAuth('/runs/datafiles/filter-names/', { params }),
   adminReEvaluateDataFiles: (ids = []) => fetchWithAuth('/admin/datafiles/re-evaluate/', {
     method: 'POST',
     body: JSON.stringify({ ids }),

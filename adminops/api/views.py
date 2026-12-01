@@ -2007,7 +2007,8 @@ def admin_list_all_datafiles(request):
     ordering = request.query_params.get('ordering', '-pk')
     allowed_sort = ['pk', 'datafile', 'observation_run', 'file_type', 'instrument', 'main_target',
                     'exposure_type', 'exptime', 'obs_date', 'plate_solved', 'plate_solve_attempted_at',
-                    'exposure_type_ml', 'exposure_type_ml_confidence', 'exposure_type_user', 'spectrograph']
+                    'exposure_type_ml', 'exposure_type_ml_confidence', 'exposure_type_user', 'spectrograph',
+                    'filter_normalized']
     if ordering.lstrip('-') in allowed_sort:
         queryset = queryset.order_by(ordering, 'pk')
     else:

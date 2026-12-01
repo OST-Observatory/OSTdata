@@ -117,6 +117,16 @@ class ObjectViewSet(ObjectLookupMixin, viewsets.ModelViewSet):
     ordering_fields = ['name', 'object_type', 'ra', 'dec']
     ordering = ['name']  # default ordering
 
+    def get_serializer(self, *args, **kwargs):
+        # Lists (a page of objects): filters and spectrographs of all objects in two queries
+        if kwargs.get('many') and args:
+            from obs_run.filter_summary import objects_observation_summary
+            objects = list(args[0])
+            context = kwargs.setdefault('context', self.get_serializer_context())
+            context['object_observations'] = objects_observation_summary([obj.pk for obj in objects])
+            args = (objects, *args[1:])
+        return super().get_serializer(*args, **kwargs)
+
     def _has(self, user, codename: str) -> bool:
         try:
             return bool(user and (user.is_superuser or user.has_perm(f'users.{codename}')))
@@ -434,8 +444,14 @@ class getObjectRunViewSet(viewsets.ModelViewSet):
                 n_datafiles=Count('datafile'),
             )
         )
-        queryset = get_allowed_runs_to_view_for_user(queryset, request.user)
-        serializer = RunSerializer(queryset, many=True)
+        runs = list(get_allowed_runs_to_view_for_user(queryset, request.user))
+        # Instruments and filters of all runs in one query each (instead of one per run)
+        from obs_run.api.serializers import runs_instruments
+        from obs_run.filter_summary import runs_filter_summary
+        run_ids = [run.pk for run in runs]
+        context = {'request': request, 'run_instruments': runs_instruments(run_ids),
+                   'run_filters': runs_filter_summary(run_ids)}
+        serializer = RunSerializer(runs, many=True, context=context)
         return Response(serializer.data)
 
 

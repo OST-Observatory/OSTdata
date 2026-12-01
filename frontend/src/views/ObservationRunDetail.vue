@@ -156,6 +156,18 @@
         </v-col>
       </v-row>
 
+      <!-- Light frames per filter -->
+      <v-row v-if="run?.filters?.some(f => f.filter)" class="mb-4">
+        <v-col cols="12" md="6">
+          <v-card>
+            <v-card-title>Light frames per filter</v-card-title>
+            <v-card-text>
+              <FilterSummaryTable :summary="run.filters" />
+            </v-card-text>
+          </v-card>
+        </v-col>
+      </v-row>
+
       <!-- Override Flags (Admin only) -->
       <v-row v-if="canClearRunOverrides" @click="expandOverrideFlagsIfCollapsed" :class="{ 'expand-clickable': !showOverrideFlags }">
         <v-col cols="12">
@@ -683,7 +695,8 @@
                           <v-text-field v-model="dfFilterFileName" label="File name contains" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
                           <v-text-field v-model="dfFilterTarget" label="Target contains" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
                           <v-text-field v-model="dfFilterType" label="File type contains" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                          <v-text-field v-model="dfFilterInstrument" label="Instrument contains" density="comfortable" variant="outlined" hide-details clearable />
+                          <v-text-field v-model="dfFilterInstrument" label="Instrument contains" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+                          <v-select v-model="dfFilterImageFilter" :items="dfFilterNameItems" item-title="title" item-value="value" label="Filter" density="comfortable" variant="outlined" hide-details clearable />
                         </v-expansion-panel-text>
                       </v-expansion-panel>
                     </v-expansion-panels>
@@ -817,6 +830,9 @@
                 <template v-else>
                   {{ item.instrument || '—' }}
                 </template>
+              </template>
+              <template v-slot:item.filter_normalized="{ item }">
+                <FilterChip :name="item.filter_normalized" :raw="item.image_filter" />
               </template>
               <template v-slot:item.effective_exposure_type_display="{ item }">
                 <v-chip size="small" :color="getExposureTypeColor(item.effective_exposure_type || item.exposure_type)" variant="flat">
@@ -1065,6 +1081,8 @@ import { ensureBokeh } from '@/utils/bokeh'
 import DataFileQuickActions from '@/components/datafiles/DataFileQuickActions.vue'
 import { exposureTypeColor } from '@/constants/classification'
 import TagChip from '@/components/ui/TagChip.vue'
+import FilterChip from '@/components/ui/FilterChip.vue'
+import FilterSummaryTable from '@/components/ui/FilterSummaryTable.vue'
 import { confirmAction } from '@/composables/useConfirm'
 
 const route = useRoute()
@@ -1109,6 +1127,17 @@ const dataFilesPageSizeOptions = [
 const dfFilterTarget = ref('')
 const dfFilterType = ref('')
 const dfFilterInstrument = ref('')
+const dfFilterImageFilter = ref(null)
+// Choices of the filter select: filters of all files of this run (also flats)
+const dfFilterNameItems = ref([])
+const loadRunFilterNames = async () => {
+  try {
+    const res = await api.getDataFileFilterNames({ observation_run: runId })
+    dfFilterNameItems.value = (res?.results || []).map(f => ({ title: `${f.filter} (${f.n_files})`, value: f.filter }))
+  } catch {
+    dfFilterNameItems.value = []
+  }
+}
 const dfFilterBinning = ref(null)
 const dfFilterExpMin = ref(null)
 const dfFilterExpMax = ref(null)
@@ -1745,6 +1774,7 @@ const fetchRunDataFiles = async () => {
       spectroscopy: dfFilterSpectroscopy.value,
       file_name: dfFilterFileName.value || undefined,
       instrument: dfFilterInstrument.value || undefined,
+      image_filter: dfFilterImageFilter.value || undefined,
       obs_date_contains: dfFilterTime.value?.trim() || undefined,
       plate_solved: dfFilterPlateSolved.value != null && dfFilterPlateSolved.value !== '' ? dfFilterPlateSolved.value : undefined,
     })
@@ -1762,13 +1792,14 @@ onMounted(() => {
   fetchRun()
   fetchObjects()
   fetchRunDataFiles()
+  loadRunFilterNames()
 })
 
 watch([dataFilesPage, dataFilesItemsPerPage], () => {
   fetchRunDataFiles()
 })
 
-watch([dfFilterFileName, dfFilterTarget, dfFilterType, dfFilterInstrument, dfFilterBinning, dfFilterExpMin, dfFilterExpMax, dfFilterExposureTypes, dfFilterSpectroscopy, dfFilterTime, dfFilterPlateSolved], () => {
+watch([dfFilterFileName, dfFilterTarget, dfFilterType, dfFilterInstrument, dfFilterImageFilter, dfFilterBinning, dfFilterExpMin, dfFilterExpMax, dfFilterExposureTypes, dfFilterSpectroscopy, dfFilterTime, dfFilterPlateSolved], () => {
   dataFilesPage.value = 1
   fetchRunDataFiles()
 })
@@ -1777,6 +1808,7 @@ const resetDfFilters = () => {
   dfFilterTarget.value = ''
   dfFilterType.value = ''
   dfFilterInstrument.value = ''
+  dfFilterImageFilter.value = null
   dfFilterBinning.value = null
   dfFilterExpMin.value = null
   dfFilterExpMax.value = null
@@ -1821,6 +1853,7 @@ const runDataFileHeaders = [
   { title: 'File Type', key: 'file_type', sortable: true },
   { title: 'Binning', key: 'binning', sortable: true },
   { title: 'Instrument', key: 'instrument', sortable: true },
+  { title: 'Filter', key: 'filter_normalized', sortable: true },
   { title: 'Exposure Type', key: 'effective_exposure_type_display', sortable: true },
   { title: 'Exp. Time', key: 'exptime', sortable: true },
   { title: 'Plate', key: 'plate_solved', sortable: true },
@@ -2150,6 +2183,7 @@ const downloadSelected = async () => {
 const buildCurrentFilters = () => ({
   file_type: dfFilterType.value || undefined,
   instrument: dfFilterInstrument.value || undefined,
+  image_filter: dfFilterImageFilter.value || undefined,
   main_target: dfFilterTarget.value || undefined,
   exptime_min: dfFilterExpMin.value != null && dfFilterExpMin.value !== '' ? dfFilterExpMin.value : undefined,
   exptime_max: dfFilterExpMax.value != null && dfFilterExpMax.value !== '' ? dfFilterExpMax.value : undefined,

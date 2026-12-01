@@ -70,6 +70,7 @@
                     <v-expansion-panel-title density="compact">Instrument, Target & More</v-expansion-panel-title>
                     <v-expansion-panel-text>
                       <v-text-field v-model="filters.instrument" label="Instrument" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+                      <v-select v-model="filters.image_filter" :items="filterNameItems" item-title="title" item-value="value" label="Filter" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
                       <v-text-field v-model="filters.telescope" label="Telescope" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
                       <v-text-field v-model="filters.main_target" label="Main Target" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
                       <v-select v-model="filters.spectroscopy" :items="[{ title: 'Yes', value: true }, { title: 'No', value: false }]" item-title="title" item-value="value" label="Spectroscopy" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
@@ -250,6 +251,9 @@
           </v-chip>
         </template>
 
+        <template #item.filter="{ item }">
+          <FilterChip :name="item.filter_normalized" :raw="item.image_filter" />
+        </template>
         <template #item.spectrograph="{ item }">
           <div class="d-flex align-center flex-wrap" style="gap: 4px">
             <v-chip v-if="item.spectrograph && item.spectrograph !== 'N'" size="small" :color="spectrographColor(item.spectrograph)" variant="flat">
@@ -477,6 +481,7 @@ import LoadingState from '@/components/ui/LoadingState.vue'
 import ClassificationEditDialog from '@/components/datafiles/ClassificationEditDialog.vue'
 import SpectrographSuggestionPanel from '@/components/datafiles/SpectrographSuggestionPanel.vue'
 import DataFileQuickActions from '@/components/datafiles/DataFileQuickActions.vue'
+import FilterChip from '@/components/ui/FilterChip.vue'
 import {
   BAD_QUALITY_FLAGS,
   EXPOSURE_TYPE_ITEMS,
@@ -521,6 +526,7 @@ const emptyFilters = () => ({
   file_name: null,
   file_type: null,
   instrument: null,
+  image_filter: null,
   telescope: null,
   main_target: null,
   effective_exposure_type: [],
@@ -590,6 +596,7 @@ const headers = computed(() => [
   { title: 'File Type', key: 'file_type', sortable: true },
   { title: 'Target', key: 'main_target', sortable: true },
   { title: 'Instrument', key: 'instrument', sortable: true },
+  { title: 'Filter', key: 'filter', sortable: true },
   {
     title: 'Exposure Type',
     align: 'center',
@@ -832,6 +839,7 @@ const keyMap = {
   file_type: 'file_type',
   main_target: 'main_target',
   instrument: 'instrument',
+  filter: 'filter_normalized',
   exposure_type: 'exposure_type',
   exposure_type_ml: 'exposure_type_ml',
   exposure_type_user: 'exposure_type_user',
@@ -1183,9 +1191,21 @@ async function loadObjectNamesForTargets() {
   }
 }
 
+// Choices of the filter select: canonical filter names of the visible files with counts
+const filterNameItems = ref([])
+async function loadFilterNames() {
+  try {
+    const res = await api.getDataFileFilterNames()
+    filterNameItems.value = (res?.results || []).map(f => ({ title: `${f.filter} (${f.n_files})`, value: f.filter }))
+  } catch {
+    filterNameItems.value = []
+  }
+}
+
 onMounted(() => {
   loadObservationRuns()
   loadObjectNamesForTargets()
+  loadFilterNames()
   const preset = PRESETS.find(p => p.key === route.query.preset)
   activePreset.value = preset ? preset.key : 'all'
   filters.value = filtersFromQuery(route.query)

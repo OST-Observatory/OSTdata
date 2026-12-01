@@ -13,8 +13,8 @@
 
     <!-- Summary Section -->
     <v-row>
-      <!-- Basic Data -->
-      <v-col cols="12" md="4">
+      <!-- Basic Data (wider when there is no data overview) -->
+      <v-col cols="12" :md="hasDataSummary ? 4 : 9">
         <v-card class="uniform-height">
           <v-card-title class="d-flex justify-space-between align-center">
             Basic Data
@@ -147,56 +147,23 @@
         </v-card>
       </v-col>
 
-      <!-- Notes -->
-      <v-col cols="12" md="3">
+      <!-- Data overview: light frames per filter and/or spectra per instrument -->
+      <v-col v-if="hasDataSummary" cols="12" md="5">
         <v-card class="uniform-height">
-          <v-card-title class="d-flex justify-space-between align-center">
-            Notes
-            <v-tooltip v-if="canEditNotes" text="Edit notes" location="bottom">
-              <template #activator="{ props }">
-                <v-btn
-                  v-bind="props"
-                  icon="mdi-pencil"
-                  size="small"
-                  variant="text"
-                  @click="openNotesDialog" aria-label="Edit notes"
-                ></v-btn>
-              </template>
-            </v-tooltip>
+          <v-card-title class="d-flex align-center">
+            <v-tabs v-if="hasFilterSummary && hasSpectraSummary" v-model="summaryTab" density="compact" color="primary">
+              <v-tab value="filters">Light frames per filter</v-tab>
+              <v-tab value="spectra">Spectra</v-tab>
+            </v-tabs>
+            <template v-else>{{ hasFilterSummary ? 'Light frames per filter' : 'Spectra per instrument' }}</template>
           </v-card-title>
           <v-card-text>
-            <div v-if="object?.note" class="notes-text">{{ object.note }}</div>
-            <div v-else class="text-grey">No notes available</div>
+            <FilterSummaryTable v-if="showFilterSummary" :summary="object.filter_summary" show-nights />
+            <SpectraSummaryTable v-else :summary="object.spectra_summary" />
           </v-card-text>
         </v-card>
       </v-col>
 
-      <!-- Tags -->
-      <v-col cols="12" md="2">
-        <v-card class="uniform-height">
-          <v-card-title class="d-flex justify-space-between align-center">
-            Tags
-            <v-tooltip v-if="canEditTags" text="Edit tags" location="bottom">
-              <template #activator="{ props }">
-                <v-btn
-                  v-bind="props"
-                  icon="mdi-pencil"
-                  size="small"
-                  variant="text"
-                  @click="openTagDialog" aria-label="Edit tags"
-                ></v-btn>
-              </template>
-            </v-tooltip>
-          </v-card-title>
-          <v-card-text>
-            <div v-if="normalizedObjectTags.length" class="d-flex flex-wrap gap-2">
-              <TagChip v-for="(tag, idx) in normalizedObjectTags" :key="tag.pk || tag.name || idx" :tag="tag" />
-            </div>
-            <div v-else class="text-grey">No tags assigned</div>
-          </v-card-text>
-        </v-card>
-      </v-col>
-      
       <!-- Sky map or solar-system preview image -->
       <v-col cols="12" md="3">
         <v-card class="uniform-height">
@@ -218,6 +185,729 @@
               <div v-show="!aladinLoading" id="aladin-lite-div" class="sky-map-panel"></div>
             </template>
           </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
+
+    <!-- Notes and tags (slim line or hidden when both are empty) -->
+    <NotesTagsRow
+      :note="object?.note || ''"
+      :tags="normalizedObjectTags"
+      :can-edit-notes="canEditNotes"
+      :can-edit-tags="canEditTags"
+      @edit-notes="openNotesDialog"
+      @edit-tags="openTagDialog"
+    />
+
+    <!-- Edit Object Dialog (Admin) -->
+    <v-dialog v-model="objectEditDialog" max-width="640" aria-labelledby="edit-object-title">
+      <v-card>
+        <v-card-title id="edit-object-title">Edit Object (Admin)</v-card-title>
+        <v-card-text>
+          <v-row dense class="mb-2">
+            <v-col cols="12" sm="6">
+              <v-text-field v-model="objectEditForm.name" label="Name" variant="outlined" density="comfortable" hide-details />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-switch v-model="objectEditForm.is_public" inset hide-details color="primary" :label="`Public`" />
+            </v-col>
+          </v-row>
+          <v-row dense class="mb-2">
+            <v-col cols="12" sm="6">
+              <v-text-field
+                v-model.number="objectEditForm.ra"
+                label="Right Ascension (degrees)"
+                type="number"
+                variant="outlined"
+                density="comfortable"
+                hide-details
+                step="0.000001"
+              />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-text-field
+                v-model.number="objectEditForm.dec"
+                label="Declination (degrees)"
+                type="number"
+                variant="outlined"
+                density="comfortable"
+                hide-details
+                step="0.000001"
+              />
+            </v-col>
+          </v-row>
+          <v-row dense class="mb-2">
+            <v-col cols="12" sm="6">
+              <v-text-field
+                v-model="objectEditForm.raHms"
+                label="Right Ascension (HMS, e.g. 23:13:43.9)"
+                variant="outlined"
+                density="comfortable"
+                hide-details
+                placeholder="HH:MM:SS.S"
+                @blur="convertRaHmsToDeg"
+              />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-text-field
+                v-model="objectEditForm.decDms"
+                label="Declination (DMS, e.g. +61:26:58.0)"
+                variant="outlined"
+                density="comfortable"
+                hide-details
+                placeholder="±DD:MM:SS.S"
+                @blur="convertDecDmsToDeg"
+              />
+            </v-col>
+          </v-row>
+          <v-row dense class="mt-2">
+            <v-col cols="12" sm="6">
+              <v-text-field
+                v-model.number="objectEditForm.first_hjd"
+                label="First HJD (Heliocentric Julian Date)"
+                type="number"
+                variant="outlined"
+                density="comfortable"
+                hide-details
+                step="0.0001"
+              />
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="objectEditDialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :loading="objectEditSaving" @click="saveObjectEdit">Save</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Update Identifiers from SIMBAD Dialog -->
+    <v-dialog v-model="simbadIdentifiersDialog" max-width="540" aria-labelledby="simbad-identifiers-title">
+      <v-card>
+        <v-card-title id="simbad-identifiers-title">Update identifiers from SIMBAD</v-card-title>
+        <v-card-text>
+          <v-row dense>
+            <v-col cols="12">
+              <v-radio-group v-model="simbadMatchMethod" inline hide-details>
+                <v-radio label="Match by Name" value="name" color="primary"></v-radio>
+                <v-radio label="Match by Coordinates" value="coordinates" color="primary"></v-radio>
+              </v-radio-group>
+            </v-col>
+            <v-col cols="12">
+              <v-checkbox
+                v-model="simbadDryRun"
+                label="Dry run (show changes without applying)"
+                color="primary"
+                hide-details
+              ></v-checkbox>
+            </v-col>
+            <v-col cols="12">
+              <v-tooltip text="Fetch and update identifiers from SIMBAD" location="top">
+                <template #activator="{ props }">
+                  <v-btn
+                    v-bind="props"
+                    color="primary"
+                    variant="outlined"
+                    :loading="simbadUpdating"
+                    @click="updateIdentifiersFromSimbad"
+                  >
+                    Update identifiers
+                  </v-btn>
+                </template>
+              </v-tooltip>
+            </v-col>
+            <v-col cols="12" v-if="simbadResult">
+              <v-alert
+                :type="simbadResult.error ? 'error' : (simbadResult.dry_run ? 'info' : 'success')"
+                variant="tonal"
+                class="mt-2"
+              >
+                <div v-if="simbadResult.error" class="font-weight-bold">{{ simbadResult.error }}</div>
+                <div v-else>
+                  <div class="font-weight-bold mb-2">{{ simbadResult.message }}</div>
+                  <div v-if="simbadResult.dry_run">
+                    <div v-if="simbadResult.identifiers_to_delete && simbadResult.identifiers_to_delete.length > 0">
+                      <div class="text-caption font-weight-bold mt-2">Would delete ({{ simbadResult.identifiers_to_delete.length }}):</div>
+                      <div class="text-caption">{{ simbadResult.identifiers_to_delete.join(', ') }}</div>
+                    </div>
+                    <div v-if="simbadResult.identifiers_to_create && simbadResult.identifiers_to_create.length > 0">
+                      <div class="text-caption font-weight-bold mt-2">Would create ({{ simbadResult.identifiers_to_create.length }}):</div>
+                      <div class="text-caption">{{ simbadResult.identifiers_to_create.join(', ') }}</div>
+                    </div>
+                  </div>
+                  <div v-else>
+                    <div v-if="simbadResult.previous_identifiers && simbadResult.previous_identifiers.length > 0">
+                      <div class="text-caption font-weight-bold mt-2">Previous identifiers ({{ simbadResult.previous_identifiers.length }}):</div>
+                      <div class="text-caption">{{ simbadResult.previous_identifiers.join(', ') }}</div>
+                    </div>
+                    <div v-if="simbadResult.current_identifiers && simbadResult.current_identifiers.length > 0">
+                      <div class="text-caption font-weight-bold mt-2">New identifiers ({{ simbadResult.current_identifiers.length }}):</div>
+                      <div class="text-caption">{{ simbadResult.current_identifiers.join(', ') }}</div>
+                    </div>
+                  </div>
+                </div>
+              </v-alert>
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" color="primary" @click="simbadIdentifiersDialog = false">Close</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Edit Basic Data Dialog -->
+    <v-dialog v-model="basicDialog" max-width="520" @keydown.esc.prevent="closeBasicDialog" aria-labelledby="edit-basic-title">
+      <v-card>
+        <v-card-title id="edit-basic-title">Edit Basic Data</v-card-title>
+        <v-card-text>
+          <v-form>
+            <v-select
+              v-model="editObjectType"
+              :items="objectTypeOptions"
+              item-title="title"
+              item-value="value"
+              label="Object Type"
+              variant="outlined"
+              density="comfortable"
+              hide-details
+            />
+            <div class="d-flex align-center mt-3" style="gap: 16px">
+              <v-switch v-model="editSpectroscopy" label="Spectroscopy" color="primary" hide-details density="comfortable" />
+              <v-switch v-model="editPhotometry" label="Photometry" color="primary" hide-details density="comfortable" />
+            </div>
+          </v-form>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="closeBasicDialog" ref="basicCloseBtn">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :loading="savingBasic" @click="saveBasicData">Save</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Sky Map and Aliases -->
+    <v-row>
+
+      <!-- Aliases -->
+      <v-col cols="12" md="12">
+        <v-card>
+          <v-card-title class="d-flex align-center justify-space-between">
+            <span>Aliases<span v-if="aliases?.length" class="text-medium-emphasis"> ({{ aliases.length }})</span></span>
+            <v-tooltip v-if="canDeleteAliases && aliases?.length" text="Delete all aliases" location="top">
+              <template #activator="{ props }">
+                <v-btn
+                  v-bind="props"
+                  color="error"
+                  variant="outlined"
+                  size="small"
+                  :loading="deletingAliases"
+                  @click="confirmDeleteAllAliases"
+                  aria-label="Delete all aliases"
+                >
+                  <v-icon start size="small">mdi-delete-empty</v-icon>
+                  Delete all aliases
+                </v-btn>
+              </template>
+            </v-tooltip>
+          </v-card-title>
+          <v-card-text>
+            <div v-if="aliases?.length" class="d-flex flex-wrap gap-2 aliases-list">
+              <v-chip
+                v-for="alias in aliases"
+                :key="alias.pk"
+                variant="outlined"
+                size="small"
+              >
+                <a v-if="alias.href" :href="alias.href" target="_blank" class="text-decoration-none">
+                  {{ alias.name }}
+                </a>
+                <span v-else>{{ alias.name }}</span>
+              </v-chip>
+            </div>
+            <div v-else class="text-grey">No aliases known</div>
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
+
+    <!-- Delete All Aliases confirmation -->
+    <v-dialog v-model="deleteAliasesDialog" max-width="420" persistent aria-labelledby="delete-aliases-title">
+      <v-card>
+        <v-card-title id="delete-aliases-title">Delete all aliases?</v-card-title>
+        <v-card-text>
+          This will remove all {{ aliases?.length || 0 }} alias(es) for this object. This action cannot be undone.
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn variant="text" @click="deleteAliasesDialog = false">Cancel</v-btn>
+          <v-btn color="error" variant="flat" :loading="deletingAliases" @click="deleteAllAliases">
+            Delete all
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Observation Runs Section -->
+    <v-row @click="expandRunsIfCollapsed" :class="{ 'expand-clickable': !showObservationRuns }">
+      <v-col cols="12">
+        <v-card>
+          <v-card-title class="d-flex justify-space-between align-center">
+            Observation Runs ({{ observationRuns.length }})
+            <v-tooltip :text="showObservationRuns ? 'Collapse section' : 'Expand section'" location="bottom">
+              <template #activator="{ props }">
+                <v-btn
+                  v-bind="props"
+                  :icon="showObservationRuns ? 'mdi-eye-off' : 'mdi-eye'"
+                  size="small"
+                  variant="text"
+                  @click.stop="toggleObservationRuns"
+                  :aria-label="showObservationRuns ? 'Collapse section' : 'Expand section'"
+                  :aria-expanded="showObservationRuns ? 'true' : 'false'"
+                  aria-controls="object-observation-runs"
+                ></v-btn>
+              </template>
+            </v-tooltip>
+          </v-card-title>
+          <v-card-subtitle v-if="!showObservationRuns" class="text-caption text-secondary px-4 pt-0 pb-2">
+            Click anywhere on this section to expand.
+          </v-card-subtitle>
+          
+          <v-expand-transition>
+            <div v-show="showObservationRuns" id="object-observation-runs">
+              <div class="px-4">
+              <v-table class="custom-table">
+                <thead>
+                  <tr>
+                    <th class="text-primary">Date</th>
+                    <th class="text-primary">Nobs [FITS/IMG/SER]</th>
+                    <th class="text-primary">Lights</th>
+                    <th class="text-primary">Flats</th>
+                    <th class="text-primary">Darks</th>
+                    <th class="text-primary">Other</th>
+                    <th class="text-primary">Exposure Time [s]</th>
+                    <th class="text-primary">Tags</th>
+                    <th class="text-primary">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="item in obsRunPagedItems" :key="item.pk || item.id">
+                    <td>
+                      <router-link :to="`/observation-runs/${item.pk || item.id}`" class="text-decoration-none primary--text cell-truncate">
+                        {{ formatRunName(item) }}
+                      </router-link>
+                    </td>
+                    <td>{{ item.n_fits }}/{{ item.n_img }}/{{ item.n_ser }}</td>
+                    <td>{{ getCount(item, ['n_light', 'lights']) }}</td>
+                    <td>{{ getCount(item, ['n_flat', 'flats']) }}</td>
+                    <td>{{ getCount(item, ['n_dark', 'darks']) }}</td>
+                    <td>{{ getOtherCount(item) }}</td>
+                    <td>{{ formatExposureTime(item.expo_time, 1) }}</td>
+                    <td>
+                      <div class="d-flex flex-wrap gap-1">
+                        <TagChip v-for="tag in (item.tags || [])" :key="tag.pk || tag.name" :tag="tag" size="x-small" />
+                      </div>
+                    </td>
+                    <td>
+                      <v-chip :color="getStatusColor(item.reduction_status)" size="small">
+                        {{ item.reduction_status || 'n/a' }}
+                      </v-chip>
+                    </td>
+                  </tr>
+                  <tr v-if="!Array.isArray(observationRuns) || observationRuns.length === 0">
+                    <td colspan="5" class="text-caption text-secondary">No runs.</td>
+                  </tr>
+                </tbody>
+              </v-table>
+              <v-card-actions class="d-flex align-center justify-space-between px-4 py-2 card-actions-responsive">
+                <div class="d-flex align-center actions-left">
+                  <span class="text-body-2 mr-4">Items per page:</span>
+                  <v-select
+                    v-model="runItemsPerPage"
+                    :items="runPageSizeOptions"
+                    item-title="title"
+                    item-value="value"
+                    density="compact"
+                    variant="outlined"
+                    hide-details
+                    class="items-per-page-select"
+                    style="width: 100px"
+                    @update:model-value="handleRunItemsPerPageChange"
+                    aria-label="Items per page"
+                  ></v-select>
+                </div>
+
+                <div class="d-flex align-center actions-right">
+                  <span class="text-body-2 mr-4">
+                    {{ obsRunPaginationInfo }}
+                  </span>
+                  <v-tooltip text="First page" location="top">
+                    <template #activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        icon="mdi-page-first"
+                        variant="text"
+                        :disabled="runPage === 1"
+                        @click="handleRunPageChange(1)"
+                        class="mx-1 pagination-btn"
+                        aria-label="First page"
+                      ></v-btn>
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip text="Previous page" location="top">
+                    <template #activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        icon="mdi-chevron-left"
+                        variant="text"
+                        :disabled="runPage === 1"
+                        @click="handleRunPageChange(runPage - 1)"
+                        class="mx-1 pagination-btn"
+                        aria-label="Previous page"
+                      ></v-btn>
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip text="Next page" location="top">
+                    <template #activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        icon="mdi-chevron-right"
+                        variant="text"
+                        :disabled="runPage >= obsRunTotalPages"
+                        @click="handleRunPageChange(runPage + 1)"
+                        class="mx-1 pagination-btn"
+                        aria-label="Next page"
+                      ></v-btn>
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip text="Last page" location="top">
+                    <template #activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        icon="mdi-page-last"
+                        variant="text"
+                        :disabled="runPage >= obsRunTotalPages"
+                        @click="handleRunPageChange(obsRunTotalPages)"
+                        class="mx-1 pagination-btn"
+                        aria-label="Last page"
+                      ></v-btn>
+                    </template>
+                  </v-tooltip>
+                </div>
+              </v-card-actions>
+              </div>
+            </div>
+          </v-expand-transition>
+        </v-card>
+      </v-col>
+    </v-row>
+
+    <!-- Data Files Section -->
+    <v-row @click="expandDataFilesIfCollapsed" :class="{ 'expand-clickable': !showDataFiles }">
+      <v-col cols="12">
+        <v-card>
+          <v-card-title class="d-flex justify-space-between align-center">
+            <span class="d-flex align-center">
+            Data Files ({{ filteredDataFiles.length }})
+              <v-progress-circular v-if="loadingDataFiles" indeterminate size="16" width="2" class="ml-2" />
+            </span>
+            <v-tooltip :text="showDataFiles ? 'Collapse section' : 'Expand section'" location="bottom">
+              <template #activator="{ props }">
+                <v-btn
+                  v-bind="props"
+                  :icon="showDataFiles ? 'mdi-eye-off' : 'mdi-eye'"
+                  size="small"
+                  variant="text"
+                  @click.stop="toggleDataFiles"
+                  :aria-label="showDataFiles ? 'Collapse section' : 'Expand section'"
+                  :aria-expanded="showDataFiles ? 'true' : 'false'"
+                  aria-controls="object-data-files"
+                ></v-btn>
+              </template>
+            </v-tooltip>
+          </v-card-title>
+          <v-card-subtitle v-if="!showDataFiles" class="text-caption text-secondary px-4 pt-0 pb-2">
+            Click anywhere on this section to expand.
+          </v-card-subtitle>
+          
+          <v-expand-transition>
+            <div v-show="showDataFiles" id="object-data-files">
+              <div class="px-4">
+              <!-- Filters (DataFilesView-style layout) -->
+              <v-expansion-panels variant="accordion" class="mb-4">
+                <v-expansion-panel>
+                  <v-expansion-panel-title>Filters</v-expansion-panel-title>
+                  <v-expansion-panel-text>
+                    <v-row>
+                      <v-col cols="12" md="4">
+                        <v-expansion-panels variant="accordion" class="mb-2">
+                          <v-expansion-panel>
+                            <v-expansion-panel-title density="compact">File, Instrument & Run</v-expansion-panel-title>
+                            <v-expansion-panel-text>
+                              <v-select
+                                v-model="dfFilterRunIds"
+                                :items="dfObservationRunFilterItems"
+                                item-title="title"
+                                item-value="value"
+                                label="Observation run"
+                                multiple
+                                chips
+                                closable-chips
+                                density="comfortable"
+                                variant="outlined"
+                                hide-details
+                                clearable
+                                class="mb-2"
+                                :disabled="!dfObservationRunFilterItems.length"
+                              />
+                              <v-text-field v-model="dfFilterFileName" label="File name contains" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+                              <v-text-field v-model="dfFilterType" label="File type contains" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+                              <v-text-field v-model="dfFilterInstrument" label="Instrument contains" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+                              <v-select v-model="dfFilterImageFilter" :items="dfFilterNameItems" item-title="title" item-value="value" label="Filter" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+                              <v-select v-model="dfFilterBinning" :items="binningOptions" label="Binning" density="comfortable" variant="outlined" hide-details clearable />
+                            </v-expansion-panel-text>
+                          </v-expansion-panel>
+                        </v-expansion-panels>
+                      </v-col>
+                      <v-col cols="12" md="4">
+                        <v-expansion-panels variant="accordion" class="mb-2">
+                          <v-expansion-panel>
+                            <v-expansion-panel-title density="compact">Exposure & Binning</v-expansion-panel-title>
+                            <v-expansion-panel-text>
+                              <v-select v-model="dfFilterExposureTypes" :items="exposureTypeOptions" label="Exposure type" multiple chips closable-chips density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+                              <v-select v-model="dfFilterSpectroscopy" :items="spectroscopyOptions" label="Spectroscopy" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+                              <v-text-field v-model.number="dfFilterExpMin" type="number" label="Exp min [s]" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+                              <v-text-field v-model.number="dfFilterExpMax" type="number" label="Exp max [s]" density="comfortable" variant="outlined" hide-details clearable />
+                            </v-expansion-panel-text>
+                          </v-expansion-panel>
+                        </v-expansion-panels>
+                      </v-col>
+                      <v-col cols="12" md="4">
+                        <v-expansion-panels variant="accordion" class="mb-2">
+                          <v-expansion-panel>
+                            <v-expansion-panel-title density="compact">Date & Plate</v-expansion-panel-title>
+                            <v-expansion-panel-text>
+                              <v-text-field v-model="dfFilterTime" label="Date contains" density="comfortable" variant="outlined" hide-details clearable placeholder="e.g. 14:30 or 2021-02-24" class="mb-2" />
+                              <v-select v-model="dfFilterPlateSolved" :items="plateSolvedOptions" item-title="title" item-value="value" label="Plate solved" density="comfortable" variant="outlined" hide-details clearable />
+                            </v-expansion-panel-text>
+                          </v-expansion-panel>
+                        </v-expansion-panels>
+                      </v-col>
+                    </v-row>
+                    <div class="d-flex align-center mt-2" style="gap: 8px">
+                      <v-tooltip text="Reset all filters" location="top">
+                        <template #activator="{ props }">
+                          <v-btn v-bind="props" variant="text" color="secondary" prepend-icon="mdi-filter-remove" @click="resetDfFilters" aria-label="Reset filters">Reset filters</v-btn>
+                        </template>
+                      </v-tooltip>
+                    </div>
+                  </v-expansion-panel-text>
+                </v-expansion-panel>
+              </v-expansion-panels>
+
+              <!-- Downloads -->
+              <div class="d-flex align-center flex-wrap mb-2 px-4" style="gap: 12px" role="toolbar" aria-label="Data files actions">
+                <v-tooltip text="Download all files of this object" location="top">
+                <template #activator="{ props }">
+                  <v-btn v-bind="props" color="primary" variant="flat" prepend-icon="mdi-download" @click="handleDownloadAllObjectFiles" :loading="downloadingAll" aria-label="Download all files">Download all</v-btn>
+                </template>
+              </v-tooltip>
+              <v-tooltip text="Download currently filtered files" location="top">
+                <template #activator="{ props }">
+                  <v-btn v-bind="props" color="primary" variant="outlined" prepend-icon="mdi-download" :disabled="!filteredDataFiles.length" @click="handleDownloadFilteredObjectFiles" aria-label="Download filtered files">Download filtered</v-btn>
+                </template>
+              </v-tooltip>
+              <v-tooltip :text="`Download selected files (${selectedIds.length})`" location="top">
+                <template #activator="{ props }">
+                  <v-btn v-bind="props" color="primary" variant="outlined" prepend-icon="mdi-download" :disabled="!selectedIds.length" @click="downloadSelectedObjectFiles" :aria-label="`Download selected (${selectedIds.length})`">Download selected ({{ selectedIds.length }})</v-btn>
+                </template>
+              </v-tooltip>
+              </div>
+
+              <v-skeleton-loader v-if="loadingDataFiles" type="table"></v-skeleton-loader>
+              <template v-else>
+                <v-data-table
+                  v-if="filteredDataFiles.length"
+                  :headers="objectDataFileHeaders"
+                  :items="filteredDataFiles"
+                  :items-per-page="objDfItemsPerPage === -1 ? filteredDataFiles.length : objDfItemsPerPage"
+                  :page="objDfPage"
+                  :sort-by="objDfSortBy"
+                  :custom-key-sort="objDfCustomKeySort"
+                  must-sort
+                  @update:sort-by="handleObjDfSort"
+                  @update:page="handleObjDfPageChange"
+                  hide-default-footer
+                  class="custom-table"
+                  item-key="pk"
+                  item-value="pk"
+                >
+                  <template v-slot:header.select>
+                    <div class="d-flex justify-center">
+                      <v-checkbox
+                        :model-value="areAllPageItemsSelected"
+                        :indeterminate="areSomePageItemsSelected && !areAllPageItemsSelected"
+                        density="compact"
+                        hide-details
+                        @update:model-value="toggleSelectAllPageItems"
+                        aria-label="Select all files on this page"
+                      />
+                    </div>
+                  </template>
+                  <template v-slot:item.select="{ item }">
+                    <v-checkbox
+                      v-model="selectedIds"
+                      :value="(item.pk || item.id)"
+                      density="compact"
+                      hide-details
+                      :aria-label="`Select ${item.file_name}`"
+                    />
+                  </template>
+                  <template v-slot:item.file_name="{ item }">
+                    {{ item.file_name }}
+                  </template>
+                  <template v-slot:item.obs_date="{ item }">
+                    {{ formatDate(item.obs_date) }}
+                  </template>
+                  <template v-slot:item.main_target="{ item }">
+                    <template v-if="(item.effective_exposure_type || item.effective_exposure_type_display === 'Light' || (item.exposure_type || '').toUpperCase() === 'LI')">
+                      <template v-if="item.header_target_name && item.header_target_name.trim() && item.header_target_name !== '-'">
+                        {{ item.header_target_name }}
+                        <template v-if="item.main_target && item.main_target.trim() && item.main_target !== '-'">
+                          <span class="text-secondary"> (</span>
+                          <router-link
+                            v-if="getObjectIdByTargetName(item.main_target)"
+                            :to="`/objects/${getObjectIdByTargetName(item.main_target)}`"
+                            class="text-decoration-none primary--text"
+                          >{{ item.main_target }}</router-link>
+                          <span v-else>{{ item.main_target }}</span>
+                          <span class="text-secondary">)</span>
+                        </template>
+                      </template>
+                      <span v-else>{{ (item.header_target_name && item.header_target_name !== '-') ? item.header_target_name : (item.main_target && item.main_target !== '-') ? item.main_target : '—' }}</span>
+                    </template>
+                    <span v-else class="text-secondary">—</span>
+                  </template>
+                  <template v-slot:item.coordinates="{ item }">
+                    {{ item.ra_hms }} {{ item.dec_dms }}
+                  </template>
+                  <template v-slot:item.file_type="{ item }">
+                    {{ item.file_type }}
+                  </template>
+                  <template v-slot:item.binning="{ item }">
+                    {{ item.binning || '1x1' }}
+                  </template>
+                  <template v-slot:item.instrument="{ item }">
+                    <template v-if="item.spectrograph && item.spectrograph !== 'N'">
+                      {{ getSpectrographLabel(item.spectrograph) }} + {{ item.instrument ? ' ' + item.instrument : '' }}
+                    </template>
+                    <template v-else>
+                      {{ item.instrument || '—' }}
+                    </template>
+                  </template>
+                  <template v-slot:item.filter_normalized="{ item }">
+                    <FilterChip :name="item.filter_normalized" :raw="item.image_filter" />
+                  </template>
+                  <template v-slot:item.effective_exposure_type_display="{ item }">
+                    <v-chip size="small" :color="getExposureTypeColor(item.effective_exposure_type || item.exposure_type)" variant="flat">
+                      {{ item.effective_exposure_type_display || item.exposure_type || '—' }}
+                    </v-chip>
+                  </template>
+                  <template v-slot:item.exptime="{ item }">
+                    {{ formatExposureTime(item.exptime) }}
+                  </template>
+                  <template v-slot:item.plate_solved="{ item }">
+                    <v-chip size="x-small" :color="item.plate_solved ? 'success' : 'default'" variant="flat">
+                      {{ item.plate_solved ? 'Yes' : 'No' }}
+                    </v-chip>
+                  </template>
+                  <template v-slot:item.tools="{ item }">
+                    <DataFileQuickActions :item="item" class="justify-end" @preview="openPreview" @header="openHeader" />
+                  </template>
+                </v-data-table>
+                <div v-else class="text-caption text-secondary">No data files.</div>
+                </template>
+              <v-card-actions class="d-flex align-center justify-space-between px-4 py-2 card-actions-responsive">
+                <div class="d-flex align-center actions-left">
+                  <span class="text-body-2 mr-4">Items per page:</span>
+                  <v-select
+                    v-model="objDfItemsPerPage"
+                    :items="objDfPageSizeOptions"
+                    item-title="title"
+                    item-value="value"
+                    density="compact"
+                      variant="outlined"
+                    hide-details
+                    class="items-per-page-select"
+                    style="width: 100px"
+                    @update:model-value="handleObjDfItemsPerPageChange"
+                    aria-label="Items per page"
+                  ></v-select>
+                  </div>
+
+                <div class="d-flex align-center actions-right">
+                  <span class="text-body-2 mr-4">
+                    {{ objDfPaginationInfo }}
+                  </span>
+                  <v-tooltip text="First page" location="top">
+                    <template #activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        icon="mdi-page-first"
+                        variant="text"
+                        :disabled="objDfPage === 1"
+                        @click="handleObjDfPageChange(1)"
+                        class="mx-1 pagination-btn"
+                        aria-label="First page"
+                      ></v-btn>
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip text="Previous page" location="top">
+                    <template #activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        icon="mdi-chevron-left"
+                        variant="text"
+                        :disabled="objDfPage === 1"
+                        @click="handleObjDfPageChange(objDfPage - 1)"
+                        class="mx-1 pagination-btn"
+                        aria-label="Previous page"
+                      ></v-btn>
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip text="Next page" location="top">
+                    <template #activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        icon="mdi-chevron-right"
+                        variant="text"
+                        :disabled="objDfPage >= objDfTotalPages"
+                        @click="handleObjDfPageChange(objDfPage + 1)"
+                        class="mx-1 pagination-btn"
+                        aria-label="Next page"
+                      ></v-btn>
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip text="Last page" location="top">
+                    <template #activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        icon="mdi-page-last"
+                        variant="text"
+                        :disabled="objDfPage >= objDfTotalPages"
+                        @click="handleObjDfPageChange(objDfTotalPages)"
+                        class="mx-1 pagination-btn"
+                        aria-label="Last page"
+                      ></v-btn>
+                    </template>
+                  </v-tooltip>
+                </div>
+              </v-card-actions>
+              </div>
+            </div>
+          </v-expand-transition>
         </v-card>
       </v-col>
     </v-row>
@@ -522,715 +1212,6 @@
       </v-col>
     </v-row>
 
-    <!-- Edit Object Dialog (Admin) -->
-    <v-dialog v-model="objectEditDialog" max-width="640" aria-labelledby="edit-object-title">
-      <v-card>
-        <v-card-title id="edit-object-title">Edit Object (Admin)</v-card-title>
-        <v-card-text>
-          <v-row dense class="mb-2">
-            <v-col cols="12" sm="6">
-              <v-text-field v-model="objectEditForm.name" label="Name" variant="outlined" density="comfortable" hide-details />
-            </v-col>
-            <v-col cols="12" sm="6">
-              <v-switch v-model="objectEditForm.is_public" inset hide-details color="primary" :label="`Public`" />
-            </v-col>
-          </v-row>
-          <v-row dense class="mb-2">
-            <v-col cols="12" sm="6">
-              <v-text-field
-                v-model.number="objectEditForm.ra"
-                label="Right Ascension (degrees)"
-                type="number"
-                variant="outlined"
-                density="comfortable"
-                hide-details
-                step="0.000001"
-              />
-            </v-col>
-            <v-col cols="12" sm="6">
-              <v-text-field
-                v-model.number="objectEditForm.dec"
-                label="Declination (degrees)"
-                type="number"
-                variant="outlined"
-                density="comfortable"
-                hide-details
-                step="0.000001"
-              />
-            </v-col>
-          </v-row>
-          <v-row dense class="mb-2">
-            <v-col cols="12" sm="6">
-              <v-text-field
-                v-model="objectEditForm.raHms"
-                label="Right Ascension (HMS, e.g. 23:13:43.9)"
-                variant="outlined"
-                density="comfortable"
-                hide-details
-                placeholder="HH:MM:SS.S"
-                @blur="convertRaHmsToDeg"
-              />
-            </v-col>
-            <v-col cols="12" sm="6">
-              <v-text-field
-                v-model="objectEditForm.decDms"
-                label="Declination (DMS, e.g. +61:26:58.0)"
-                variant="outlined"
-                density="comfortable"
-                hide-details
-                placeholder="±DD:MM:SS.S"
-                @blur="convertDecDmsToDeg"
-              />
-            </v-col>
-          </v-row>
-          <v-row dense class="mt-2">
-            <v-col cols="12" sm="6">
-              <v-text-field
-                v-model.number="objectEditForm.first_hjd"
-                label="First HJD (Heliocentric Julian Date)"
-                type="number"
-                variant="outlined"
-                density="comfortable"
-                hide-details
-                step="0.0001"
-              />
-            </v-col>
-          </v-row>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="objectEditDialog = false">Cancel</v-btn>
-          <v-btn color="primary" variant="flat" :loading="objectEditSaving" @click="saveObjectEdit">Save</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-
-    <!-- Update Identifiers from SIMBAD Dialog -->
-    <v-dialog v-model="simbadIdentifiersDialog" max-width="540" aria-labelledby="simbad-identifiers-title">
-      <v-card>
-        <v-card-title id="simbad-identifiers-title">Update identifiers from SIMBAD</v-card-title>
-        <v-card-text>
-          <v-row dense>
-            <v-col cols="12">
-              <v-radio-group v-model="simbadMatchMethod" inline hide-details>
-                <v-radio label="Match by Name" value="name" color="primary"></v-radio>
-                <v-radio label="Match by Coordinates" value="coordinates" color="primary"></v-radio>
-              </v-radio-group>
-            </v-col>
-            <v-col cols="12">
-              <v-checkbox
-                v-model="simbadDryRun"
-                label="Dry run (show changes without applying)"
-                color="primary"
-                hide-details
-              ></v-checkbox>
-            </v-col>
-            <v-col cols="12">
-              <v-tooltip text="Fetch and update identifiers from SIMBAD" location="top">
-                <template #activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    color="primary"
-                    variant="outlined"
-                    :loading="simbadUpdating"
-                    @click="updateIdentifiersFromSimbad"
-                  >
-                    Update identifiers
-                  </v-btn>
-                </template>
-              </v-tooltip>
-            </v-col>
-            <v-col cols="12" v-if="simbadResult">
-              <v-alert
-                :type="simbadResult.error ? 'error' : (simbadResult.dry_run ? 'info' : 'success')"
-                variant="tonal"
-                class="mt-2"
-              >
-                <div v-if="simbadResult.error" class="font-weight-bold">{{ simbadResult.error }}</div>
-                <div v-else>
-                  <div class="font-weight-bold mb-2">{{ simbadResult.message }}</div>
-                  <div v-if="simbadResult.dry_run">
-                    <div v-if="simbadResult.identifiers_to_delete && simbadResult.identifiers_to_delete.length > 0">
-                      <div class="text-caption font-weight-bold mt-2">Would delete ({{ simbadResult.identifiers_to_delete.length }}):</div>
-                      <div class="text-caption">{{ simbadResult.identifiers_to_delete.join(', ') }}</div>
-                    </div>
-                    <div v-if="simbadResult.identifiers_to_create && simbadResult.identifiers_to_create.length > 0">
-                      <div class="text-caption font-weight-bold mt-2">Would create ({{ simbadResult.identifiers_to_create.length }}):</div>
-                      <div class="text-caption">{{ simbadResult.identifiers_to_create.join(', ') }}</div>
-                    </div>
-                  </div>
-                  <div v-else>
-                    <div v-if="simbadResult.previous_identifiers && simbadResult.previous_identifiers.length > 0">
-                      <div class="text-caption font-weight-bold mt-2">Previous identifiers ({{ simbadResult.previous_identifiers.length }}):</div>
-                      <div class="text-caption">{{ simbadResult.previous_identifiers.join(', ') }}</div>
-                    </div>
-                    <div v-if="simbadResult.current_identifiers && simbadResult.current_identifiers.length > 0">
-                      <div class="text-caption font-weight-bold mt-2">New identifiers ({{ simbadResult.current_identifiers.length }}):</div>
-                      <div class="text-caption">{{ simbadResult.current_identifiers.join(', ') }}</div>
-                    </div>
-                  </div>
-                </div>
-              </v-alert>
-            </v-col>
-          </v-row>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" color="primary" @click="simbadIdentifiersDialog = false">Close</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-
-    <!-- Edit Basic Data Dialog -->
-    <v-dialog v-model="basicDialog" max-width="520" @keydown.esc.prevent="closeBasicDialog" aria-labelledby="edit-basic-title">
-      <v-card>
-        <v-card-title id="edit-basic-title">Edit Basic Data</v-card-title>
-        <v-card-text>
-          <v-form>
-            <v-select
-              v-model="editObjectType"
-              :items="objectTypeOptions"
-              item-title="title"
-              item-value="value"
-              label="Object Type"
-              variant="outlined"
-              density="comfortable"
-              hide-details
-            />
-            <div class="d-flex align-center mt-3" style="gap: 16px">
-              <v-switch v-model="editSpectroscopy" label="Spectroscopy" color="primary" hide-details density="comfortable" />
-              <v-switch v-model="editPhotometry" label="Photometry" color="primary" hide-details density="comfortable" />
-            </div>
-          </v-form>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="closeBasicDialog" ref="basicCloseBtn">Cancel</v-btn>
-          <v-btn color="primary" variant="flat" :loading="savingBasic" @click="saveBasicData">Save</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-
-    <!-- Sky Map and Aliases -->
-    <v-row>
-
-      <!-- Aliases -->
-      <v-col cols="12" md="12">
-        <v-card>
-          <v-card-title class="d-flex align-center justify-space-between">
-            Aliases
-            <v-tooltip v-if="canDeleteAliases && aliases?.length" text="Delete all aliases" location="top">
-              <template #activator="{ props }">
-                <v-btn
-                  v-bind="props"
-                  color="error"
-                  variant="outlined"
-                  size="small"
-                  :loading="deletingAliases"
-                  @click="confirmDeleteAllAliases"
-                  aria-label="Delete all aliases"
-                >
-                  <v-icon start size="small">mdi-delete-empty</v-icon>
-                  Delete all aliases
-                </v-btn>
-              </template>
-            </v-tooltip>
-          </v-card-title>
-          <v-card-text>
-            <div v-if="aliases?.length" class="d-flex flex-wrap gap-2">
-              <v-chip
-                v-for="alias in aliases"
-                :key="alias.pk"
-                variant="outlined"
-                size="small"
-              >
-                <a v-if="alias.href" :href="alias.href" target="_blank" class="text-decoration-none">
-                  {{ alias.name }}
-                </a>
-                <span v-else>{{ alias.name }}</span>
-              </v-chip>
-            </div>
-            <div v-else class="text-grey">No aliases known</div>
-          </v-card-text>
-        </v-card>
-      </v-col>
-    </v-row>
-
-    <!-- Delete All Aliases confirmation -->
-    <v-dialog v-model="deleteAliasesDialog" max-width="420" persistent aria-labelledby="delete-aliases-title">
-      <v-card>
-        <v-card-title id="delete-aliases-title">Delete all aliases?</v-card-title>
-        <v-card-text>
-          This will remove all {{ aliases?.length || 0 }} alias(es) for this object. This action cannot be undone.
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer></v-spacer>
-          <v-btn variant="text" @click="deleteAliasesDialog = false">Cancel</v-btn>
-          <v-btn color="error" variant="flat" :loading="deletingAliases" @click="deleteAllAliases">
-            Delete all
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-
-    <!-- Observation Runs Section -->
-    <v-row @click="expandRunsIfCollapsed" :class="{ 'expand-clickable': !showObservationRuns }">
-      <v-col cols="12">
-        <v-card>
-          <v-card-title class="d-flex justify-space-between align-center">
-            Observation Runs ({{ observationRuns.length }})
-            <v-tooltip :text="showObservationRuns ? 'Collapse section' : 'Expand section'" location="bottom">
-              <template #activator="{ props }">
-                <v-btn
-                  v-bind="props"
-                  :icon="showObservationRuns ? 'mdi-eye-off' : 'mdi-eye'"
-                  size="small"
-                  variant="text"
-                  @click.stop="toggleObservationRuns"
-                  :aria-label="showObservationRuns ? 'Collapse section' : 'Expand section'"
-                  :aria-expanded="showObservationRuns ? 'true' : 'false'"
-                  aria-controls="object-observation-runs"
-                ></v-btn>
-              </template>
-            </v-tooltip>
-          </v-card-title>
-          <v-card-subtitle v-if="!showObservationRuns" class="text-caption text-secondary px-4 pt-0 pb-2">
-            Click anywhere on this section to expand.
-          </v-card-subtitle>
-          
-          <v-expand-transition>
-            <div v-show="showObservationRuns" id="object-observation-runs">
-              <div class="px-4">
-              <v-table class="custom-table">
-                <thead>
-                  <tr>
-                    <th class="text-primary">Date</th>
-                    <th class="text-primary">Nobs [FITS/IMG/SER]</th>
-                    <th class="text-primary">Lights</th>
-                    <th class="text-primary">Flats</th>
-                    <th class="text-primary">Darks</th>
-                    <th class="text-primary">Other</th>
-                    <th class="text-primary">Exposure Time [s]</th>
-                    <th class="text-primary">Tags</th>
-                    <th class="text-primary">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="item in obsRunPagedItems" :key="item.pk || item.id">
-                    <td>
-                      <router-link :to="`/observation-runs/${item.pk || item.id}`" class="text-decoration-none primary--text cell-truncate">
-                        {{ formatRunName(item) }}
-                      </router-link>
-                    </td>
-                    <td>{{ item.n_fits }}/{{ item.n_img }}/{{ item.n_ser }}</td>
-                    <td>{{ getCount(item, ['n_light', 'lights']) }}</td>
-                    <td>{{ getCount(item, ['n_flat', 'flats']) }}</td>
-                    <td>{{ getCount(item, ['n_dark', 'darks']) }}</td>
-                    <td>{{ getOtherCount(item) }}</td>
-                    <td>{{ formatExposureTime(item.expo_time, 1) }}</td>
-                    <td>
-                      <div class="d-flex flex-wrap gap-1">
-                        <TagChip v-for="tag in (item.tags || [])" :key="tag.pk || tag.name" :tag="tag" size="x-small" />
-                      </div>
-                    </td>
-                    <td>
-                      <v-chip :color="getStatusColor(item.reduction_status)" size="small">
-                        {{ item.reduction_status || 'n/a' }}
-                      </v-chip>
-                    </td>
-                  </tr>
-                  <tr v-if="!Array.isArray(observationRuns) || observationRuns.length === 0">
-                    <td colspan="5" class="text-caption text-secondary">No runs.</td>
-                  </tr>
-                </tbody>
-              </v-table>
-              <v-card-actions class="d-flex align-center justify-space-between px-4 py-2 card-actions-responsive">
-                <div class="d-flex align-center actions-left">
-                  <span class="text-body-2 mr-4">Items per page:</span>
-                  <v-select
-                    v-model="runItemsPerPage"
-                    :items="runPageSizeOptions"
-                    item-title="title"
-                    item-value="value"
-                    density="compact"
-                    variant="outlined"
-                    hide-details
-                    class="items-per-page-select"
-                    style="width: 100px"
-                    @update:model-value="handleRunItemsPerPageChange"
-                    aria-label="Items per page"
-                  ></v-select>
-                </div>
-
-                <div class="d-flex align-center actions-right">
-                  <span class="text-body-2 mr-4">
-                    {{ obsRunPaginationInfo }}
-                  </span>
-                  <v-tooltip text="First page" location="top">
-                    <template #activator="{ props }">
-                      <v-btn
-                        v-bind="props"
-                        icon="mdi-page-first"
-                        variant="text"
-                        :disabled="runPage === 1"
-                        @click="handleRunPageChange(1)"
-                        class="mx-1 pagination-btn"
-                        aria-label="First page"
-                      ></v-btn>
-                    </template>
-                  </v-tooltip>
-                  <v-tooltip text="Previous page" location="top">
-                    <template #activator="{ props }">
-                      <v-btn
-                        v-bind="props"
-                        icon="mdi-chevron-left"
-                        variant="text"
-                        :disabled="runPage === 1"
-                        @click="handleRunPageChange(runPage - 1)"
-                        class="mx-1 pagination-btn"
-                        aria-label="Previous page"
-                      ></v-btn>
-                    </template>
-                  </v-tooltip>
-                  <v-tooltip text="Next page" location="top">
-                    <template #activator="{ props }">
-                      <v-btn
-                        v-bind="props"
-                        icon="mdi-chevron-right"
-                        variant="text"
-                        :disabled="runPage >= obsRunTotalPages"
-                        @click="handleRunPageChange(runPage + 1)"
-                        class="mx-1 pagination-btn"
-                        aria-label="Next page"
-                      ></v-btn>
-                    </template>
-                  </v-tooltip>
-                  <v-tooltip text="Last page" location="top">
-                    <template #activator="{ props }">
-                      <v-btn
-                        v-bind="props"
-                        icon="mdi-page-last"
-                        variant="text"
-                        :disabled="runPage >= obsRunTotalPages"
-                        @click="handleRunPageChange(obsRunTotalPages)"
-                        class="mx-1 pagination-btn"
-                        aria-label="Last page"
-                      ></v-btn>
-                    </template>
-                  </v-tooltip>
-                </div>
-              </v-card-actions>
-              </div>
-            </div>
-          </v-expand-transition>
-        </v-card>
-      </v-col>
-    </v-row>
-
-    <!-- Data Files Section -->
-    <v-row @click="expandDataFilesIfCollapsed" :class="{ 'expand-clickable': !showDataFiles }">
-      <v-col cols="12">
-        <v-card>
-          <v-card-title class="d-flex justify-space-between align-center">
-            <span class="d-flex align-center">
-            Data Files ({{ filteredDataFiles.length }})
-              <v-progress-circular v-if="loadingDataFiles" indeterminate size="16" width="2" class="ml-2" />
-            </span>
-            <v-tooltip :text="showDataFiles ? 'Collapse section' : 'Expand section'" location="bottom">
-              <template #activator="{ props }">
-                <v-btn
-                  v-bind="props"
-                  :icon="showDataFiles ? 'mdi-eye-off' : 'mdi-eye'"
-                  size="small"
-                  variant="text"
-                  @click.stop="toggleDataFiles"
-                  :aria-label="showDataFiles ? 'Collapse section' : 'Expand section'"
-                  :aria-expanded="showDataFiles ? 'true' : 'false'"
-                  aria-controls="object-data-files"
-                ></v-btn>
-              </template>
-            </v-tooltip>
-          </v-card-title>
-          <v-card-subtitle v-if="!showDataFiles" class="text-caption text-secondary px-4 pt-0 pb-2">
-            Click anywhere on this section to expand.
-          </v-card-subtitle>
-          
-          <v-expand-transition>
-            <div v-show="showDataFiles" id="object-data-files">
-              <div class="px-4">
-              <!-- Filters (DataFilesView-style layout) -->
-              <v-expansion-panels variant="accordion" class="mb-4">
-                <v-expansion-panel>
-                  <v-expansion-panel-title>Filters</v-expansion-panel-title>
-                  <v-expansion-panel-text>
-                    <v-row>
-                      <v-col cols="12" md="4">
-                        <v-expansion-panels variant="accordion" class="mb-2">
-                          <v-expansion-panel>
-                            <v-expansion-panel-title density="compact">File, Instrument & Run</v-expansion-panel-title>
-                            <v-expansion-panel-text>
-                              <v-select
-                                v-model="dfFilterRunIds"
-                                :items="dfObservationRunFilterItems"
-                                item-title="title"
-                                item-value="value"
-                                label="Observation run"
-                                multiple
-                                chips
-                                closable-chips
-                                density="comfortable"
-                                variant="outlined"
-                                hide-details
-                                clearable
-                                class="mb-2"
-                                :disabled="!dfObservationRunFilterItems.length"
-                              />
-                              <v-text-field v-model="dfFilterFileName" label="File name contains" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                              <v-text-field v-model="dfFilterType" label="File type contains" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                              <v-text-field v-model="dfFilterInstrument" label="Instrument contains" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                              <v-select v-model="dfFilterBinning" :items="binningOptions" label="Binning" density="comfortable" variant="outlined" hide-details clearable />
-                            </v-expansion-panel-text>
-                          </v-expansion-panel>
-                        </v-expansion-panels>
-                      </v-col>
-                      <v-col cols="12" md="4">
-                        <v-expansion-panels variant="accordion" class="mb-2">
-                          <v-expansion-panel>
-                            <v-expansion-panel-title density="compact">Exposure & Binning</v-expansion-panel-title>
-                            <v-expansion-panel-text>
-                              <v-select v-model="dfFilterExposureTypes" :items="exposureTypeOptions" label="Exposure type" multiple chips closable-chips density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                              <v-select v-model="dfFilterSpectroscopy" :items="spectroscopyOptions" label="Spectroscopy" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                              <v-text-field v-model.number="dfFilterExpMin" type="number" label="Exp min [s]" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                              <v-text-field v-model.number="dfFilterExpMax" type="number" label="Exp max [s]" density="comfortable" variant="outlined" hide-details clearable />
-                            </v-expansion-panel-text>
-                          </v-expansion-panel>
-                        </v-expansion-panels>
-                      </v-col>
-                      <v-col cols="12" md="4">
-                        <v-expansion-panels variant="accordion" class="mb-2">
-                          <v-expansion-panel>
-                            <v-expansion-panel-title density="compact">Date & Plate</v-expansion-panel-title>
-                            <v-expansion-panel-text>
-                              <v-text-field v-model="dfFilterTime" label="Date contains" density="comfortable" variant="outlined" hide-details clearable placeholder="e.g. 14:30 or 2021-02-24" class="mb-2" />
-                              <v-select v-model="dfFilterPlateSolved" :items="plateSolvedOptions" item-title="title" item-value="value" label="Plate solved" density="comfortable" variant="outlined" hide-details clearable />
-                            </v-expansion-panel-text>
-                          </v-expansion-panel>
-                        </v-expansion-panels>
-                      </v-col>
-                    </v-row>
-                    <div class="d-flex align-center mt-2" style="gap: 8px">
-                      <v-tooltip text="Reset all filters" location="top">
-                        <template #activator="{ props }">
-                          <v-btn v-bind="props" variant="text" color="secondary" prepend-icon="mdi-filter-remove" @click="resetDfFilters" aria-label="Reset filters">Reset filters</v-btn>
-                        </template>
-                      </v-tooltip>
-                    </div>
-                  </v-expansion-panel-text>
-                </v-expansion-panel>
-              </v-expansion-panels>
-
-              <!-- Downloads -->
-              <div class="d-flex align-center flex-wrap mb-2 px-4" style="gap: 12px" role="toolbar" aria-label="Data files actions">
-                <v-tooltip text="Download all files of this object" location="top">
-                <template #activator="{ props }">
-                  <v-btn v-bind="props" color="primary" variant="flat" prepend-icon="mdi-download" @click="handleDownloadAllObjectFiles" :loading="downloadingAll" aria-label="Download all files">Download all</v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip text="Download currently filtered files" location="top">
-                <template #activator="{ props }">
-                  <v-btn v-bind="props" color="primary" variant="outlined" prepend-icon="mdi-download" :disabled="!filteredDataFiles.length" @click="handleDownloadFilteredObjectFiles" aria-label="Download filtered files">Download filtered</v-btn>
-                </template>
-              </v-tooltip>
-              <v-tooltip :text="`Download selected files (${selectedIds.length})`" location="top">
-                <template #activator="{ props }">
-                  <v-btn v-bind="props" color="primary" variant="outlined" prepend-icon="mdi-download" :disabled="!selectedIds.length" @click="downloadSelectedObjectFiles" :aria-label="`Download selected (${selectedIds.length})`">Download selected ({{ selectedIds.length }})</v-btn>
-                </template>
-              </v-tooltip>
-              </div>
-
-              <v-skeleton-loader v-if="loadingDataFiles" type="table"></v-skeleton-loader>
-              <template v-else>
-                <v-data-table
-                  v-if="filteredDataFiles.length"
-                  :headers="objectDataFileHeaders"
-                  :items="filteredDataFiles"
-                  :items-per-page="objDfItemsPerPage === -1 ? filteredDataFiles.length : objDfItemsPerPage"
-                  :page="objDfPage"
-                  :sort-by="objDfSortBy"
-                  :custom-key-sort="objDfCustomKeySort"
-                  must-sort
-                  @update:sort-by="handleObjDfSort"
-                  @update:page="handleObjDfPageChange"
-                  hide-default-footer
-                  class="custom-table"
-                  item-key="pk"
-                  item-value="pk"
-                >
-                  <template v-slot:header.select>
-                    <div class="d-flex justify-center">
-                      <v-checkbox
-                        :model-value="areAllPageItemsSelected"
-                        :indeterminate="areSomePageItemsSelected && !areAllPageItemsSelected"
-                        density="compact"
-                        hide-details
-                        @update:model-value="toggleSelectAllPageItems"
-                        aria-label="Select all files on this page"
-                      />
-                    </div>
-                  </template>
-                  <template v-slot:item.select="{ item }">
-                    <v-checkbox
-                      v-model="selectedIds"
-                      :value="(item.pk || item.id)"
-                      density="compact"
-                      hide-details
-                      :aria-label="`Select ${item.file_name}`"
-                    />
-                  </template>
-                  <template v-slot:item.file_name="{ item }">
-                    {{ item.file_name }}
-                  </template>
-                  <template v-slot:item.obs_date="{ item }">
-                    {{ formatDate(item.obs_date) }}
-                  </template>
-                  <template v-slot:item.main_target="{ item }">
-                    <template v-if="(item.effective_exposure_type || item.effective_exposure_type_display === 'Light' || (item.exposure_type || '').toUpperCase() === 'LI')">
-                      <template v-if="item.header_target_name && item.header_target_name.trim() && item.header_target_name !== '-'">
-                        {{ item.header_target_name }}
-                        <template v-if="item.main_target && item.main_target.trim() && item.main_target !== '-'">
-                          <span class="text-secondary"> (</span>
-                          <router-link
-                            v-if="getObjectIdByTargetName(item.main_target)"
-                            :to="`/objects/${getObjectIdByTargetName(item.main_target)}`"
-                            class="text-decoration-none primary--text"
-                          >{{ item.main_target }}</router-link>
-                          <span v-else>{{ item.main_target }}</span>
-                          <span class="text-secondary">)</span>
-                        </template>
-                      </template>
-                      <span v-else>{{ (item.header_target_name && item.header_target_name !== '-') ? item.header_target_name : (item.main_target && item.main_target !== '-') ? item.main_target : '—' }}</span>
-                    </template>
-                    <span v-else class="text-secondary">—</span>
-                  </template>
-                  <template v-slot:item.coordinates="{ item }">
-                    {{ item.ra_hms }} {{ item.dec_dms }}
-                  </template>
-                  <template v-slot:item.file_type="{ item }">
-                    {{ item.file_type }}
-                  </template>
-                  <template v-slot:item.binning="{ item }">
-                    {{ item.binning || '1x1' }}
-                  </template>
-                  <template v-slot:item.instrument="{ item }">
-                    <template v-if="item.spectrograph && item.spectrograph !== 'N'">
-                      {{ getSpectrographLabel(item.spectrograph) }} + {{ item.instrument ? ' ' + item.instrument : '' }}
-                    </template>
-                    <template v-else>
-                      {{ item.instrument || '—' }}
-                    </template>
-                  </template>
-                  <template v-slot:item.effective_exposure_type_display="{ item }">
-                    <v-chip size="small" :color="getExposureTypeColor(item.effective_exposure_type || item.exposure_type)" variant="flat">
-                      {{ item.effective_exposure_type_display || item.exposure_type || '—' }}
-                    </v-chip>
-                  </template>
-                  <template v-slot:item.exptime="{ item }">
-                    {{ formatExposureTime(item.exptime) }}
-                  </template>
-                  <template v-slot:item.plate_solved="{ item }">
-                    <v-chip size="x-small" :color="item.plate_solved ? 'success' : 'default'" variant="flat">
-                      {{ item.plate_solved ? 'Yes' : 'No' }}
-                    </v-chip>
-                  </template>
-                  <template v-slot:item.tools="{ item }">
-                    <DataFileQuickActions :item="item" class="justify-end" @preview="openPreview" @header="openHeader" />
-                  </template>
-                </v-data-table>
-                <div v-else class="text-caption text-secondary">No data files.</div>
-                </template>
-              <v-card-actions class="d-flex align-center justify-space-between px-4 py-2 card-actions-responsive">
-                <div class="d-flex align-center actions-left">
-                  <span class="text-body-2 mr-4">Items per page:</span>
-                  <v-select
-                    v-model="objDfItemsPerPage"
-                    :items="objDfPageSizeOptions"
-                    item-title="title"
-                    item-value="value"
-                    density="compact"
-                      variant="outlined"
-                    hide-details
-                    class="items-per-page-select"
-                    style="width: 100px"
-                    @update:model-value="handleObjDfItemsPerPageChange"
-                    aria-label="Items per page"
-                  ></v-select>
-                  </div>
-
-                <div class="d-flex align-center actions-right">
-                  <span class="text-body-2 mr-4">
-                    {{ objDfPaginationInfo }}
-                  </span>
-                  <v-tooltip text="First page" location="top">
-                    <template #activator="{ props }">
-                      <v-btn
-                        v-bind="props"
-                        icon="mdi-page-first"
-                        variant="text"
-                        :disabled="objDfPage === 1"
-                        @click="handleObjDfPageChange(1)"
-                        class="mx-1 pagination-btn"
-                        aria-label="First page"
-                      ></v-btn>
-                    </template>
-                  </v-tooltip>
-                  <v-tooltip text="Previous page" location="top">
-                    <template #activator="{ props }">
-                      <v-btn
-                        v-bind="props"
-                        icon="mdi-chevron-left"
-                        variant="text"
-                        :disabled="objDfPage === 1"
-                        @click="handleObjDfPageChange(objDfPage - 1)"
-                        class="mx-1 pagination-btn"
-                        aria-label="Previous page"
-                      ></v-btn>
-                    </template>
-                  </v-tooltip>
-                  <v-tooltip text="Next page" location="top">
-                    <template #activator="{ props }">
-                      <v-btn
-                        v-bind="props"
-                        icon="mdi-chevron-right"
-                        variant="text"
-                        :disabled="objDfPage >= objDfTotalPages"
-                        @click="handleObjDfPageChange(objDfPage + 1)"
-                        class="mx-1 pagination-btn"
-                        aria-label="Next page"
-                      ></v-btn>
-                    </template>
-                  </v-tooltip>
-                  <v-tooltip text="Last page" location="top">
-                    <template #activator="{ props }">
-                      <v-btn
-                        v-bind="props"
-                        icon="mdi-page-last"
-                        variant="text"
-                        :disabled="objDfPage >= objDfTotalPages"
-                        @click="handleObjDfPageChange(objDfTotalPages)"
-                        class="mx-1 pagination-btn"
-                        aria-label="Last page"
-                      ></v-btn>
-                    </template>
-                  </v-tooltip>
-                </div>
-              </v-card-actions>
-              </div>
-            </div>
-          </v-expand-transition>
-        </v-card>
-      </v-col>
-    </v-row>
-
     <!-- Preview dialog -->
     <v-dialog v-model="previewDialog" max-width="900" aria-labelledby="preview-title">
       <v-card>
@@ -1346,6 +1327,10 @@ import { pollDownloadJobUntilReady } from '@/utils/downloadJobPoll'
 import DataFileQuickActions from '@/components/datafiles/DataFileQuickActions.vue'
 import { exposureTypeColor } from '@/constants/classification'
 import TagChip from '@/components/ui/TagChip.vue'
+import FilterChip from '@/components/ui/FilterChip.vue'
+import FilterSummaryTable from '@/components/ui/FilterSummaryTable.vue'
+import NotesTagsRow from '@/components/ui/NotesTagsRow.vue'
+import SpectraSummaryTable from '@/components/ui/SpectraSummaryTable.vue'
 import { confirmAction } from '@/composables/useConfirm'
 
 const route = useRoute()
@@ -1366,6 +1351,13 @@ const object = ref(null)
 const aliases = ref([])
 const observationRuns = ref([])
 const dataFiles = ref([])
+// Data overview in the summary row: light frames per filter and spectra per instrument (tabs if both)
+const hasFilterSummary = computed(() => !!object.value?.filter_summary?.some(f => f.filter))
+const hasSpectraSummary = computed(() => !!object.value?.spectra_summary?.length)
+const hasDataSummary = computed(() => hasFilterSummary.value || hasSpectraSummary.value)
+const summaryTab = ref('filters')
+const showFilterSummary = computed(() => hasFilterSummary.value
+  && (!hasSpectraSummary.value || summaryTab.value === 'filters'))
 const availableTags = ref([])
 const selectedTags = ref([])
 const tagDialog = ref(false)
@@ -1726,6 +1718,7 @@ const objectDataFileHeaders = [
   { title: 'File Type', key: 'file_type', sortable: true },
   { title: 'Binning', key: 'binning', sortable: true },
   { title: 'Instrument', key: 'instrument', sortable: true },
+  { title: 'Filter', key: 'filter_normalized', sortable: true },
   { title: 'Exposure Type', key: 'effective_exposure_type_display', sortable: true },
   { title: 'Exp. Time', key: 'exptime', sortable: true },
   { title: 'Plate', key: 'plate_solved', sortable: true },
@@ -2212,6 +2205,7 @@ const dfFilterRunIds = ref([])
 const dfFilterFileName = ref('')
 const dfFilterType = ref('')
 const dfFilterInstrument = ref('')
+const dfFilterImageFilter = ref(null)
 const dfFilterBinning = ref(null)
 const dfFilterExposureTypes = ref([])
 const dfFilterSpectroscopy = ref(null)
@@ -2250,6 +2244,19 @@ const dfObservationRunFilterItems = computed(() => {
     .filter((x) => x.value != null)
 })
 
+// Choices of the filter select: filters of the object's files (also flats), in display order
+const dfFilterNameItems = computed(() => {
+  const counts = new Map()
+  for (const f of (Array.isArray(dataFiles.value) ? dataFiles.value : [])) {
+    if (f?.filter_normalized) counts.set(f.filter_normalized, (counts.get(f.filter_normalized) || 0) + 1)
+  }
+  const order = (object.value?.filter_summary || []).map(s => s.filter)
+  const rank = (name) => (order.includes(name) ? order.indexOf(name) : order.length)
+  return [...counts.entries()]
+    .sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]))
+    .map(([name, n]) => ({ title: `${name} (${n})`, value: name }))
+})
+
 const getDatafileRunId = (file) => {
   const run = file?.observation_run
   if (run == null || run === '') return null
@@ -2273,6 +2280,7 @@ const filteredDataFiles = computed(() => {
   if (ftype) items = items.filter(f => (f.file_type || '').toLowerCase().includes(ftype))
   const instr = (dfFilterInstrument.value || '').toLowerCase()
   if (instr) items = items.filter(f => (f.instrument || '').toLowerCase().includes(instr))
+  if (dfFilterImageFilter.value) items = items.filter(f => f.filter_normalized === dfFilterImageFilter.value)
   if (dfFilterBinning.value) {
     items = items.filter(f => (f.binning || '').toLowerCase() === String(dfFilterBinning.value).toLowerCase())
   }
@@ -2466,6 +2474,13 @@ const handleObjDfItemsPerPageChange = () => {
   objDfPage.value = 1
 }
 
+// A changed filter starts at the first page (a later page may not exist any more)
+watch(
+  [dfFilterRunIds, dfFilterFileName, dfFilterType, dfFilterInstrument, dfFilterImageFilter, dfFilterBinning,
+    dfFilterExposureTypes, dfFilterSpectroscopy, dfFilterExpMin, dfFilterExpMax, dfFilterTime, dfFilterPlateSolved],
+  () => { objDfPage.value = 1 },
+)
+
 // Observation runs pagination helpers
 const obsRunPagedItems = computed(() => {
   const items = Array.isArray(observationRuns.value) ? observationRuns.value : []
@@ -2499,6 +2514,7 @@ const resetDfFilters = () => {
   dfFilterFileName.value = ''
   dfFilterType.value = ''
   dfFilterInstrument.value = ''
+  dfFilterImageFilter.value = null
   dfFilterBinning.value = null
   dfFilterExposureTypes.value = []
   dfFilterSpectroscopy.value = null
@@ -2659,14 +2675,16 @@ watch(object, (val) => {
   gap: 8px;
 }
 
+/* Many aliases (e.g. bright stars) scroll instead of pushing the page down */
+.aliases-list {
+  max-height: 140px;
+  overflow-y: auto;
+}
+
 .uniform-height {
   height: 340px;
   display: flex;
   flex-direction: column;
-}
-.notes-text {
-  white-space: pre-wrap;
-  word-break: break-word;
 }
 
 .uniform-height .v-card-text {

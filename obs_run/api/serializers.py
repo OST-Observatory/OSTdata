@@ -79,6 +79,7 @@ class RunSerializer(ModelSerializer):
     # Exposure-type counts (robust fallback)
     n_light = SerializerMethodField()
     instruments = SerializerMethodField()
+    filters = SerializerMethodField()
     calibration_only = SerializerMethodField()
     n_flat = SerializerMethodField()
     n_dark = SerializerMethodField()
@@ -102,6 +103,7 @@ class RunSerializer(ModelSerializer):
             'photometry',
             'spectroscopy',
             'instruments',
+            'filters',
             'calibration_only',
             'tags',
             'tag_ids',
@@ -234,6 +236,15 @@ class RunSerializer(ModelSerializer):
         if page is not None and obj.pk in page:
             return page[obj.pk]
         return runs_instruments([obj.pk])[obj.pk]
+
+    @extend_schema_field(OpenApiTypes.OBJECT)
+    def get_filters(self, obj) -> list:
+        # Light frames per filter; list views pass the whole page (one query), else query this run
+        page = self.context.get('run_filters')
+        if page is not None and obj.pk in page:
+            return page[obj.pk]
+        from obs_run.filter_summary import runs_filter_summary
+        return runs_filter_summary([obj.pk])[obj.pk]
 
     @extend_schema_field(OpenApiTypes.BOOL)
     def get_calibration_only(self, obj) -> bool:

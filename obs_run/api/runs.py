@@ -26,6 +26,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
 from objects.models import Object
+from obs_run.filter_summary import runs_filter_summary
 from obs_run.image_quality import BAD_FLAGS as BAD_QUALITY_FLAGS
 from obs_run.models import DataFile, ObservationRun
 from obs_run.utils import (
@@ -254,6 +255,8 @@ class RunViewSet(viewsets.ModelViewSet):
             ctx['aux_object'] = normalize_search_term(str(aux_object))
         if getattr(self, '_run_instruments', None) is not None:
             ctx['run_instruments'] = self._run_instruments
+        if getattr(self, '_run_filters', None) is not None:
+            ctx['run_filters'] = self._run_filters
         return ctx
 
     def get_serializer_class(self):
@@ -305,6 +308,7 @@ class RunViewSet(viewsets.ModelViewSet):
         if page is not None:
             # Photometry cameras / spectrographs of all runs on the page in one query
             self._run_instruments = runs_instruments([run.pk for run in page])
+            self._run_filters = runs_filter_summary([run.pk for run in page])
             serializer = self.get_serializer(page, many=True)
             resp = self.get_paginated_response(serializer.data)
             try:
@@ -319,6 +323,7 @@ class RunViewSet(viewsets.ModelViewSet):
             return resp
         runs = list(queryset)
         self._run_instruments = runs_instruments([run.pk for run in runs])
+        self._run_filters = runs_filter_summary([run.pk for run in runs])
         serializer = self.get_serializer(runs, many=True)
         resp = Response(serializer.data)
         try:

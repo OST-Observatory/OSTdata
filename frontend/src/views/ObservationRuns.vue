@@ -197,7 +197,7 @@
           </template>
 
           <template v-slot:item.main_targets="{ item }">
-            <div class="d-flex flex-wrap chip-list">
+            <div class="d-flex flex-wrap chip-list chips-targets">
               <v-chip
                 v-for="t in getMainTargets(item)"
                 :key="t.name"
@@ -215,7 +215,7 @@
 
           <!-- Instruments used: cameras of the photometry light frames, spectrographs of the spectra -->
           <template v-slot:item.photometry="{ item }">
-            <div v-if="getBool(item, ['photometry', 'has_photometry'])" class="d-flex flex-wrap chip-list">
+            <div v-if="getBool(item, ['photometry', 'has_photometry'])" class="d-flex flex-wrap chip-list chips-instruments">
               <v-chip
                 v-for="camera in item.instruments?.photometry || []"
                 :key="camera"
@@ -234,8 +234,21 @@
             <span v-else class="text-disabled">—</span>
           </template>
 
+          <!-- Filters of the photometry light frames (count and exposure time in the tooltip) -->
+          <template v-slot:item.filters="{ item }">
+            <div v-if="(item.filters || []).some(f => f.filter)" class="d-flex flex-wrap chip-list chips-filters">
+              <FilterChip
+                v-for="f in item.filters.filter(f => f.filter)"
+                :key="f.filter"
+                :name="f.filter"
+                :detail="`${f.n_files} light frames, ${formatDuration(f.exposure_s)}`"
+              />
+            </div>
+            <span v-else class="text-disabled">—</span>
+          </template>
+
           <template v-slot:item.spectroscopy="{ item }">
-            <div v-if="getBool(item, ['spectroscopy', 'has_spectroscopy'])" class="d-flex flex-wrap chip-list">
+            <div v-if="getBool(item, ['spectroscopy', 'has_spectroscopy'])" class="d-flex flex-wrap chip-list chips-instruments">
               <v-chip
                 v-for="code in item.instruments?.spectroscopy || []"
                 :key="code"
@@ -270,7 +283,7 @@
           </template>
 
           <template v-slot:item.tags="{ item }">
-            <div class="d-flex flex-wrap chip-list">
+            <div class="d-flex flex-wrap chip-list chips-tags">
               <TagChip v-for="tag in normalizeTags(item.tags)" :key="tag.name" :tag="tag" size="x-small" />
               <span v-if="!item?.tags || normalizeTags(item.tags).length === 0" class="text-secondary text-caption">—</span>
             </div>
@@ -499,7 +512,7 @@ import { useDisplay } from 'vuetify'
 import { api } from '@/services/api'
 import { formatDateTime, jdToDate } from '@/utils/datetime'
 import { getStatusColor } from '@/utils/status'
-import { cameraColor, spectrographColor, spectrographLabel } from '@/constants/classification'
+import { cameraColor, formatDuration, spectrographColor, spectrographLabel } from '@/constants/classification'
 import { useQuerySync } from '@/composables/useQuerySync'
 import { useNotifyStore } from '@/store/notify'
 import { useAuthStore } from '@/store/auth'
@@ -507,6 +520,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import TagChip from '@/components/ui/TagChip.vue'
+import FilterChip from '@/components/ui/FilterChip.vue'
 import { confirmAction } from '@/composables/useConfirm'
 
 const runs = ref([])
@@ -535,7 +549,14 @@ const headers = [
   { title: 'Name', key: 'name', sortable: true },
   { title: 'Date', key: 'mid_observation_jd', sortable: true },
   { title: 'Main Targets', key: 'main_targets', sortable: false },
-  { title: 'Photometry', key: 'photometry', sortable: false },
+  {
+    title: 'Photometry',
+    align: 'center',
+    children: [
+      { title: 'Camera', key: 'photometry', sortable: false },
+      { title: 'Filter', key: 'filters', sortable: false },
+    ],
+  },
   { title: 'Spectroscopy', key: 'spectroscopy', sortable: false },
   { title: 'Lights', key: 'n_light', sortable: true },
   { title: 'Flats', key: 'n_flat', sortable: true },
@@ -1017,6 +1038,27 @@ watch(runs, (val) => {
 .chip-list {
   column-gap: 6px;
   row-gap: 4px;
+}
+
+/*
+ * Upper widths of the chip columns: the table sizes a column for all chips in one line and the chips
+ * then fill the first line greedily, which left wide columns with a half-empty second line. With a
+ * cap they wrap earlier and the column stays as narrow as its chips need.
+ */
+.chips-targets {
+  max-width: 18rem;  /* about 4 object names per line */
+}
+
+.chips-instruments {
+  max-width: 11rem;  /* 2 cameras / spectrographs per line */
+}
+
+.chips-filters {
+  max-width: 9rem;  /* about 4 filters per line */
+}
+
+.chips-tags {
+  max-width: 12rem;
 }
 
 .cell-truncate {

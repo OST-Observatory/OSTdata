@@ -96,3 +96,41 @@ export function openSpectrographSuggestion(item) {
   const values = [...new Set([byRun, byToken].filter(Boolean))]
   return { byRun, byToken, values, agree: !!byRun && byRun === byToken }
 }
+
+// Photometric filters (DataFile.filter_normalized): passband-like colors from the categorical theme palette
+const FILTER_COLORS = {
+  U: 'cat-purple',
+  B: 'cat-blue',
+  V: 'cat-green',
+  R: 'cat-red',
+  I: 'cat-brown',
+  Ha: 'cat-pink',
+  Hb: 'cat-cyan',
+  OIII: 'cat-teal',
+  SII: 'cat-orange',
+  'SLOAN-u': 'cat-purple',
+  'SLOAN-g': 'cat-green',
+  'SLOAN-r': 'cat-red',
+  'SLOAN-i': 'cat-brown',
+  'SLOAN-z': 'cat-slate',
+  'SLOAN-zs': 'cat-slate',
+  'SLOAN-y': 'cat-slate',
+  Red: 'cat-red',
+  Green: 'cat-green',
+  Blue: 'cat-blue',
+  'UV/IR-Cut': 'cat-indigo',
+  'UV-Block': 'cat-indigo',
+  LPR: 'cat-olive',
+}
+
+export function filterColor(name) {
+  return FILTER_COLORS[name] || 'cat-gray'
+}
+
+/** Exposure time in seconds as a short text (e.g. 45 s, 12.5 min, 3.2 h). */
+export function formatDuration(seconds) {
+  const s = Number(seconds) || 0
+  if (s < 120) return `${Math.round(s)} s`
+  if (s < 7200) return `${(s / 60).toFixed(1)} min`
+  return `${(s / 3600).toFixed(1)} h`
+}

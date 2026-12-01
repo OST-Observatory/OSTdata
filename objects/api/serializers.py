@@ -35,6 +35,9 @@ class ObjectListSerializer(ModelSerializer):
     dec_dms = SerializerMethodField()
     n_light = SerializerMethodField()
     light_expo_time = SerializerMethodField()
+    filter_summary = SerializerMethodField()
+    spectra_summary = SerializerMethodField()
+    observations = SerializerMethodField()
     tag_ids = PrimaryKeyRelatedField(
         many=True,
         queryset=Tag.objects.all(),
@@ -68,6 +71,9 @@ class ObjectListSerializer(ModelSerializer):
             'photometry',
             'n_light',
             'light_expo_time',
+            'filter_summary',
+            'spectra_summary',
+            'observations',
             'note',
             'is_public',
             'object_type',
@@ -306,6 +312,30 @@ class ObjectListSerializer(ModelSerializer):
             return annotate_effective_exposure_type(obj.datafiles.all()).filter(annotated_effective_exposure_type='LI').count()
         except Exception:
             return 0
+
+    @extend_schema_field(OpenApiTypes.OBJECT)
+    def get_filter_summary(self, obj):
+        """Light frames per filter (count, exposure time, nights); detail view only (one query per object)."""
+        view = self.context.get('view')
+        if getattr(view, 'action', None) != 'retrieve':
+            return None
+        from obs_run.filter_summary import object_filter_summary
+        return object_filter_summary(obj)
+
+    @extend_schema_field(OpenApiTypes.OBJECT)
+    def get_observations(self, obj):
+        """Filters and spectrographs of the light frames (object list; computed for the whole page)."""
+        page = self.context.get('object_observations')
+        return page.get(obj.pk) if page is not None else None
+
+    @extend_schema_field(OpenApiTypes.OBJECT)
+    def get_spectra_summary(self, obj):
+        """Spectra per spectrograph and camera (count, exposure time, nights); detail view only."""
+        view = self.context.get('view')
+        if getattr(view, 'action', None) != 'retrieve':
+            return None
+        from obs_run.filter_summary import object_spectra_summary
+        return object_spectra_summary(obj)
 
     @extend_schema_field(OpenApiTypes.NUMBER)
     def get_light_expo_time(self, obj) -> float:

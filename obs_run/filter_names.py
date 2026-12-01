@@ -84,6 +84,20 @@ def _key(name):
 _ALIASES = {_key(alias): name for alias, name in FILTER_ALIASES.items()}
 
 
+# Display order of the canonical names (order of FILTER_ALIASES: Johnson/Bessell, narrow band, Sloan, RGB, others)
+FILTER_ORDER = tuple(dict.fromkeys(FILTER_ALIASES.values()))
+_ORDER_INDEX = {name: index for index, name in enumerate(FILTER_ORDER)}
+
+
+def filter_sort_key(name):
+    """Sort key for filter names: canonical order, then other names alphabetically, no filter ('') last."""
+    if not name:
+        return (2, 0, '')
+    if name in _ORDER_INDEX:
+        return (0, _ORDER_INDEX[name], '')
+    return (1, 0, name.lower())
+
+
 def normalize_filter(name) -> str:
     """Canonical filter name for a stored FILTER value ('' for empty values and wheel positions)."""
     raw = str(name or '').strip()

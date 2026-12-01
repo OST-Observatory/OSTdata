@@ -8,7 +8,7 @@ from django.conf import settings as django_settings
 from django.http import Http404, HttpResponse
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import viewsets
-from rest_framework.decorators import api_view
+from rest_framework.decorators import action, api_view
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
@@ -465,6 +465,19 @@ class DataFileViewSet(viewsets.ModelViewSet):
         qs = super().get_queryset()
         return get_allowed_run_objects_to_view_for_user(qs, self.request.user)
 
+    @extend_schema(summary='Filter names of the visible data files (choices of the filter select)',
+                   responses=JSON_OBJECT_RESPONSE)
+    @action(detail=False, methods=['get'], url_path='filter-names')
+    def filter_names(self, request):
+        """
+        Canonical filter names (DataFile.filter_normalized) with file counts, in display order; the query
+        parameters of the list narrow it down (e.g. ?observation_run=<pk> for the filters of one run).
+        """
+        from obs_run.filter_summary import filter_names
+        visible = get_allowed_run_objects_to_view_for_user(DataFile.objects.all(), request.user)
+        files = self.filterset_class(request.query_params, queryset=visible, request=request).qs
+        return Response({'results': filter_names(files)})
+
     def create(self, request, *args, **kwargs):
         user = request.user
         if not user or not getattr(user, 'is_authenticated', False):
@@ -516,6 +529,7 @@ class DataFileViewSet(viewsets.ModelViewSet):
             'pk', 'datafile', 'observation_run', 'file_type', 'instrument', 'main_target',
             'exposure_type', 'exptime', 'obs_date', 'plate_solved', 'plate_solve_attempted_at',
             'exposure_type_ml', 'exposure_type_ml_confidence', 'exposure_type_user', 'spectrograph',
+            'filter_normalized',
         ]
         if ordering and ordering.lstrip('-') in allowed_sort:
             queryset = queryset.order_by(ordering, 'pk')

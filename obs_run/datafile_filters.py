@@ -40,6 +40,21 @@ def _parse_bool(val):
     return None
 
 
+def image_filter_q(value):
+    """
+    Files taken with a filter: the FILTER value as written, or any spelling of the same filter
+    (filter_normalized, obs_run/filter_names.py). Wheel positions ('Slot 8') only match as written.
+    """
+    from obs_run.filter_names import normalize_filter
+
+    value = str(value or '').strip()
+    match = Q(image_filter__iexact=value)
+    normalized = normalize_filter(value)
+    if normalized:
+        match |= Q(filter_normalized=normalized)
+    return match
+
+
 def apply_datafile_filters(qs, params):
     """
     Apply optional DataFile filters from query params or download-job filter dict.
@@ -83,6 +98,10 @@ def apply_datafile_filters(qs, params):
     instrument = _param_get(params, 'instrument')
     if instrument:
         qs = qs.filter(instrument__icontains=instrument)
+
+    image_filter = str(_param_get(params, 'image_filter') or '').strip()
+    if image_filter:
+        qs = qs.filter(image_filter_q(image_filter))
 
     obs_date_contains = _param_get(params, 'obs_date_contains')
     if obs_date_contains:
