@@ -79,6 +79,19 @@ class ObjectLookupMixin:
         return obj
 
 
+class ObservationSummaryMixin:
+    """Object lists: filters and spectrographs of the light frames of a whole page in two queries."""
+
+    def get_serializer(self, *args, **kwargs):
+        if kwargs.get('many') and args:
+            from obs_run.filter_summary import objects_observation_summary
+            objects = list(args[0])
+            context = kwargs.setdefault('context', self.get_serializer_context())
+            context['object_observations'] = objects_observation_summary([obj.pk for obj in objects])
+            args = (objects, *args[1:])
+        return super().get_serializer(*args, **kwargs)
+
+
 class StandardResultsSetPagination(PageNumberPagination):
     page_size = 10
     page_size_query_param = 'limit'
@@ -101,7 +114,7 @@ class StandardResultsSetPagination(PageNumberPagination):
     def get_paginated_response(self, data):
         return super().get_paginated_response(data)
 
-class ObjectViewSet(ObjectLookupMixin, viewsets.ModelViewSet):
+class ObjectViewSet(ObservationSummaryMixin, ObjectLookupMixin, viewsets.ModelViewSet):
     """
         Returns a list of all objects in the database
     """
@@ -116,16 +129,6 @@ class ObjectViewSet(ObjectLookupMixin, viewsets.ModelViewSet):
     filterset_class = ObjectFilter
     ordering_fields = ['name', 'object_type', 'ra', 'dec']
     ordering = ['name']  # default ordering
-
-    def get_serializer(self, *args, **kwargs):
-        # Lists (a page of objects): filters and spectrographs of all objects in two queries
-        if kwargs.get('many') and args:
-            from obs_run.filter_summary import objects_observation_summary
-            objects = list(args[0])
-            context = kwargs.setdefault('context', self.get_serializer_context())
-            context['object_observations'] = objects_observation_summary([obj.pk for obj in objects])
-            args = (objects, *args[1:])
-        return super().get_serializer(*args, **kwargs)
 
     def _has(self, user, codename: str) -> bool:
         try:
@@ -535,7 +538,7 @@ class VuetifyDataTablePagination(PageNumberPagination):
             'itemsPerPage': self.page_size
         })
 
-class ObjectVuetifyViewSet(ObjectLookupMixin, viewsets.ModelViewSet):
+class ObjectVuetifyViewSet(ObservationSummaryMixin, ObjectLookupMixin, viewsets.ModelViewSet):
     """
     ViewSet specifically designed for v-data-table integration
     """

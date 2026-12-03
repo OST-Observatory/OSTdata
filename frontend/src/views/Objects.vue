@@ -337,24 +337,52 @@
             {{ formatDec(item.dec) }}
           </template>
 
-          <!-- Lights column -->
-          <template v-slot:item.n_light="{ item }">
-            {{ item.n_light ?? '—' }}
-          </template>
-
-          <!-- Light exposure time column -->
+          <!-- Light exposure time column (number of light frames in the tooltip) -->
           <template v-slot:item.light_expo_time="{ item }">
-            {{ formatExposureTime(item.light_expo_time || 0) }}
+            <span>
+              {{ formatExposureTime(item.light_expo_time || 0) }}
+              <v-tooltip v-if="item.n_light != null" activator="parent" location="top">{{ item.n_light }} light frames</v-tooltip>
+            </span>
           </template>
 
-          <!-- Photometry column -->
+          <!-- Photometry: filters of the light frames (count and exposure time in the tooltip) -->
           <template v-slot:item.photometry="{ item }">
-            <v-icon :color="item.photometry ? 'success' : 'disabled'">{{ item.photometry ? 'mdi-check-circle' : 'mdi-close-circle' }}</v-icon>
+            <div v-if="item.photometry" class="d-flex flex-wrap chip-list chips-filters">
+              <FilterChip
+                v-for="f in (item.observations?.filters || []).filter(f => f.filter)"
+                :key="f.filter"
+                :name="f.filter"
+                :detail="observationDetail(f, 'light frames')"
+              />
+              <v-icon
+                v-if="!(item.observations?.filters || []).some(f => f.filter)"
+                color="success"
+                title="Photometry (no filter information)"
+              >mdi-check-circle</v-icon>
+            </div>
+            <span v-else class="text-disabled">—</span>
           </template>
 
-          <!-- Spectroscopy column -->
+          <!-- Spectroscopy: spectrographs of the spectra (count and exposure time in the tooltip) -->
           <template v-slot:item.spectroscopy="{ item }">
-            <v-icon :color="item.spectroscopy ? 'success' : 'disabled'">{{ item.spectroscopy ? 'mdi-check-circle' : 'mdi-close-circle' }}</v-icon>
+            <div v-if="item.spectroscopy" class="d-flex flex-wrap chip-list chips-instruments">
+              <v-chip
+                v-for="s in item.observations?.spectrographs || []"
+                :key="s.spectrograph"
+                size="x-small"
+                variant="flat"
+                :color="spectrographColor(s.spectrograph)"
+              >
+                {{ spectrographLabel(s.spectrograph) }}
+                <v-tooltip activator="parent" location="top">{{ observationDetail(s, 'spectra') }}</v-tooltip>
+              </v-chip>
+              <v-icon
+                v-if="!(item.observations?.spectrographs || []).length"
+                color="success"
+                title="Spectroscopy (spectrograph unknown)"
+              >mdi-check-circle</v-icon>
+            </div>
+            <span v-else class="text-disabled">—</span>
           </template>
 
           <!-- Created at column -->
@@ -640,6 +668,8 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import TagChip from '@/components/ui/TagChip.vue'
+import FilterChip from '@/components/ui/FilterChip.vue'
+import { formatDuration, spectrographColor, spectrographLabel } from '@/constants/classification'
 import { confirmAction } from '@/composables/useConfirm'
 
 // Data
@@ -736,12 +766,17 @@ const paginationInfo = computed(() => {
 })
 
 // Headers for the data table
+// Tooltip of a filter or spectrograph chip: count, exposure time and the cameras used
+const observationDetail = (entry, noun) => {
+  const cameras = (entry?.instruments || []).join(', ')
+  return `${entry.n_files} ${noun}, ${formatDuration(entry.exposure_s)}${cameras ? ` · ${cameras}` : ''}`
+}
+
 const headers = [
   { title: 'Name', key: 'name', sortable: true },
   { title: 'Object Type', key: 'object_type', sortable: true },
   { title: 'RA', key: 'ra', sortable: true },
   { title: 'Dec', key: 'dec', sortable: true },
-  { title: 'Lights', key: 'n_light', sortable: false },
   { title: 'Light Exp. Time', key: 'light_expo_time', sortable: false },
   { title: 'Photometry', key: 'photometry', sortable: false },
   { title: 'Spectroscopy', key: 'spectroscopy', sortable: false },
@@ -1229,6 +1264,20 @@ const saveEdit = async () => {
 </script>
 
 <style scoped>
+/* Chip columns: wrap early so the columns stay as narrow as their chips need (see ObservationRuns.vue) */
+.chip-list {
+  column-gap: 6px;
+  row-gap: 4px;
+}
+
+.chips-filters {
+  max-width: 9rem;  /* about 4 filters per line */
+}
+
+.chips-instruments {
+  max-width: 11rem;  /* 2 spectrographs per line */
+}
+
 .objects {
   padding: 20px 0;
 }

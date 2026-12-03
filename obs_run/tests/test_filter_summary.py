@@ -9,6 +9,7 @@ from obs_run.filter_summary import (
     filter_names,
     object_filter_summary,
     object_spectra_summary,
+    objects_observation_summary,
     runs_filter_summary,
 )
 from obs_run.models import DataFile, ObservationRun
@@ -67,6 +68,31 @@ class FilterSummaryTest(TestCase):
             {'spectrograph': 'B', 'instrument': 'QHY 268M', 'n_files': 2, 'exposure_s': 900.0, 'n_nights': 2},
         ])
 
+    def test_objects_observation_summary_for_a_page(self):
+        galaxy = Object.objects.create(name='M 31', is_public=True, object_type='GA')
+        star = Object.objects.create(name='bet Cyg', is_public=True, object_type='ST')
+        empty = Object.objects.create(name='M 1', is_public=True, object_type='NE')
+        galaxy.datafiles.add(self.v1, self.v2, self.ha, self.none)
+        baches = _file(self.run, 's2', spectrograph='B', exptime=300)
+        star.datafiles.add(self.spectrum, baches)
+        # Cameras per filter/spectrograph: two cameras for V, unknown names left out
+        DataFile.objects.filter(pk=self.v1.pk).update(instrument_normalized='QHY 600M')
+        DataFile.objects.filter(pk=self.v2.pk).update(instrument_normalized='SBIG ST-8')
+        DataFile.objects.filter(pk=self.ha.pk).update(instrument_normalized='Unknown')
+        DataFile.objects.filter(pk=baches.pk).update(instrument_normalized='QHY 268M')
+        summary = objects_observation_summary([galaxy.pk, star.pk, empty.pk])
+        self.assertEqual([f['filter'] for f in summary[galaxy.pk]['filters']], ['V', 'Ha', ''])
+        v_entry = summary[galaxy.pk]['filters'][0]
+        self.assertEqual((v_entry['n_files'], v_entry['exposure_s'], v_entry['instruments']),
+                         (2, 90.0, ['QHY 600M', 'SBIG ST-8']))
+        self.assertEqual(summary[galaxy.pk]['filters'][1]['instruments'], [])
+        self.assertEqual(summary[galaxy.pk]['spectrographs'], [])
+        self.assertEqual(summary[star.pk]['spectrographs'], [
+            {'spectrograph': 'D', 'n_files': 1, 'exposure_s': 30.0, 'instruments': []},
+            {'spectrograph': 'B', 'n_files': 1, 'exposure_s': 300.0, 'instruments': ['QHY 268M']},
+        ])
+        self.assertEqual(summary[empty.pk], {'filters': [], 'spectrographs': []})
+
     def test_filter_names_include_calibration_frames(self):
         names = filter_names(DataFile.objects.filter(observation_run=self.run))
         self.assertEqual(names, [
@@ -109,6 +135,12 @@ class FilterApiTest(APITestCase):
         self.assertEqual(detail['spectra_summary'], [])
         listed = self.client.get('/api/objects/').json()['results']
         self.assertIsNone(next(o for o in listed if o['pk'] == self.galaxy.pk)['filter_summary'])
+
+    def test_object_lists_have_observations(self):
+        for url, key in (('/api/objects/', 'results'), ('/api/objects/vuetify', 'items')):
+            listed = self.client.get(url).json()[key]
+            galaxy = next(o for o in listed if o['pk'] == self.galaxy.pk)
+            self.assertEqual([f['filter'] for f in galaxy['observations']['filters']], ['V', 'Ha'], url)
 
     def test_filter_names_of_visible_files(self):
         names = self.client.get('/api/runs/datafiles/filter-names/').json()['results']

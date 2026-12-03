@@ -51,35 +51,59 @@ def runs_filter_summary(run_ids):
     return result
 
 
+def _is_camera_name(name):
+    """Camera names that identify a camera ('Unknown' and '-' do not)."""
+    return (name or '').strip().lower() not in ('', '-', 'unknown')
+
+
 def objects_observation_summary(object_ids):
     """
-    {object_id: {'filters': [{filter, n_files, exposure_s}], 'spectrographs': [{spectrograph, n_files,
-    exposure_s}]}} of the light frames linked to several objects (object list): two queries.
+    {object_id: {'filters': [{filter, n_files, exposure_s, instruments}], 'spectrographs': [{spectrograph,
+    n_files, exposure_s, instruments}]}} of the light frames linked to several objects (object list):
+    two queries. instruments: the cameras used (sorted, unknown cameras left out).
     """
     from obs_run.models import SPECTROGRAPH_CHOICES, DataFile
 
     result = {object_id: {'filters': [], 'spectrographs': []} for object_id in object_ids}
     lights = DataFile.objects.filter(effective_exposure_type_q('LI'), object__in=list(result))
+
+    def fold(rows, key):
+        """Rows per (object, key, camera) -> {object: {key value: entry with the camera names}}."""
+        folded = {}
+        for row in rows:
+            entry = folded.setdefault(row['object'], {}).setdefault(row[key], {
+                key: row[key], 'n_files': 0, 'exposure_s': 0.0, 'instruments': set(),
+            })
+            entry['n_files'] += row['n_files']
+            entry['exposure_s'] += float(row['exposure_s'] or 0.0)
+            if _is_camera_name(row['instrument_normalized']):
+                entry['instruments'].add(row['instrument_normalized'])
+        for entries in folded.values():
+            for entry in entries.values():
+                entry['exposure_s'] = round(entry['exposure_s'], 1)
+                entry['instruments'] = sorted(entry['instruments'], key=str.lower)
+        return folded
+
     filter_rows = (
-        lights.filter(spectrograph='N').values('object', 'filter_normalized')
+        lights.filter(spectrograph='N').values('object', 'filter_normalized', 'instrument_normalized')
         .annotate(n_files=Count('pk'), exposure_s=_exposure_sum()).order_by()
     )
-    per_object = {}
-    for row in filter_rows:
-        per_object.setdefault(row['object'], []).append(row)
-    for object_id, rows in per_object.items():
-        result[object_id]['filters'] = _entries(rows)
+    for object_id, entries in fold(filter_rows, 'filter_normalized').items():
+        result[object_id]['filters'] = sorted(
+            ({'filter': e['filter_normalized'], 'n_files': e['n_files'], 'exposure_s': e['exposure_s'],
+              'instruments': e['instruments']} for e in entries.values()),
+            key=lambda e: filter_sort_key(e['filter']),
+        )
 
     order = {code: index for index, (code, _) in enumerate(SPECTROGRAPH_CHOICES)}
     spectrograph_rows = (
-        lights.exclude(spectrograph='N').values('object', 'spectrograph')
+        lights.exclude(spectrograph='N').values('object', 'spectrograph', 'instrument_normalized')
         .annotate(n_files=Count('pk'), exposure_s=_exposure_sum()).order_by()
     )
-    for row in sorted(spectrograph_rows, key=lambda r: order.get(r['spectrograph'], len(order))):
-        result[row['object']]['spectrographs'].append({
-            'spectrograph': row['spectrograph'], 'n_files': row['n_files'],
-            'exposure_s': round(float(row['exposure_s'] or 0.0), 1),
-        })
+    for object_id, entries in fold(spectrograph_rows, 'spectrograph').items():
+        result[object_id]['spectrographs'] = sorted(
+            entries.values(), key=lambda e: order.get(e['spectrograph'], len(order)),
+        )
     return result
 
 
