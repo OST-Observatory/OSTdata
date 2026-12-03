@@ -11,7 +11,6 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Max, Q, Sum
 from django.http import Http404
-from django.utils.http import http_date
 from django.utils.timezone import make_aware
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
@@ -41,6 +40,7 @@ from ostdata.custom_permissions import (
     get_allowed_runs_to_view_for_user,
     get_run_for_user_or_404,
 )
+from ostdata.http_cache import apply_cache_headers, make_etag, not_modified
 from ostdata.openapi import JSON_OBJECT_RESPONSE
 from utilities import (
     annotate_effective_exposure_type,
@@ -301,59 +301,31 @@ class RunViewSet(viewsets.ModelViewSet):
             elif field not in allowed:
                 queryset = queryset.order_by('mid_observation_jd')
         try:
-            from obs_run.models import DataFile, ObservationRun  # local import safe
             latest_run_hist = ObservationRun.history.aggregate(m=Max('history_date'))['m']
             latest_df_hist = DataFile.history.aggregate(m=Max('history_date'))['m']
-            count = queryset.count()
-            # Include DataFile history in the signature so ETag changes when file counts change
-            sig = f"runs:{count}:{str(latest_run_hist)}:{str(latest_df_hist)}:{hash(request.META.get('QUERY_STRING',''))}"
-            etag = f"W/\"{abs(hash(sig))}\""
-            if_none_match = request.META.get('HTTP_IF_NONE_MATCH')
-            if if_none_match and if_none_match == etag:
+            latest_hist = max([d for d in (latest_run_hist, latest_df_hist) if d is not None], default=None)
+            # DataFile history in the signature: the ETag changes when file counts change
+            etag = make_etag('runs', queryset.count(), latest_run_hist, latest_df_hist,
+                             request.META.get('QUERY_STRING', ''))
+            if not_modified(request, etag):
                 return Response(status=304)
         except Exception:
             etag = None
             latest_hist = None
+        public_seconds = 60 if request.user.is_anonymous else None
         page = self.paginate_queryset(queryset)
         if page is not None:
             # Photometry cameras / spectrographs of all runs on the page in one query
             self._run_instruments = runs_instruments([run.pk for run in page])
             self._run_filters = runs_filter_summary([run.pk for run in page])
             serializer = self.get_serializer(page, many=True)
-            resp = self.get_paginated_response(serializer.data)
-            try:
-                if etag:
-                    resp['ETag'] = etag
-                if latest_hist:
-                    resp['Last-Modified'] = http_date(int(latest_hist.timestamp()))
-                if request.user.is_anonymous:
-                    resp['Cache-Control'] = 'public, max-age=60'
-            except Exception:
-                pass
-            return resp
+            return apply_cache_headers(self.get_paginated_response(serializer.data), etag, latest_hist,
+                                       public_seconds)
         runs = list(queryset)
         self._run_instruments = runs_instruments([run.pk for run in runs])
         self._run_filters = runs_filter_summary([run.pk for run in runs])
         serializer = self.get_serializer(runs, many=True)
-        resp = Response(serializer.data)
-        try:
-            if etag:
-                resp['ETag'] = etag
-            # Prefer the latest of run/file histories if available
-            try:
-                from obs_run.models import DataFile, ObservationRun
-                latest_run_hist = ObservationRun.history.aggregate(m=Max('history_date'))['m']
-                latest_df_hist = DataFile.history.aggregate(m=Max('history_date'))['m']
-                latest_hist_any = max([d for d in [latest_run_hist, latest_df_hist] if d is not None], default=None)
-            except Exception:
-                latest_hist_any = None
-            if latest_hist_any:
-                resp['Last-Modified'] = http_date(int(latest_hist_any.timestamp()))
-            if request.user.is_anonymous:
-                resp['Cache-Control'] = 'public, max-age=60'
-        except Exception:
-            pass
-        return resp
+        return apply_cache_headers(Response(serializer.data), etag, latest_hist, public_seconds)
 
     @extend_schema(summary='Retrieve observation run', description='Get an observation run by ID.')
     def retrieve(self, request, *args, **kwargs):
@@ -366,21 +338,11 @@ class RunViewSet(viewsets.ModelViewSet):
             latest_any = max([d for d in [hist, df_hist] if d is not None], default=None)
         except Exception:
             latest_any = None
-        sig = f"run:{instance.pk}:{str(latest_any)}"
-        etag = f"W/\"{abs(hash(sig))}\""
-        if_none_match = request.META.get('HTTP_IF_NONE_MATCH')
-        if if_none_match and if_none_match == etag:
+        etag = make_etag('run', instance.pk, latest_any)
+        if not_modified(request, etag):
             return Response(status=304)
         serializer = self.get_serializer(instance)
-        resp = Response(serializer.data)
-        try:
-            if etag:
-                resp['ETag'] = etag
-            if latest_any:
-                resp['Last-Modified'] = http_date(int(latest_any.timestamp()))
-        except Exception:
-            pass
-        return resp
+        return apply_cache_headers(Response(serializer.data), etag, latest_any)
 
 
 @extend_schema(

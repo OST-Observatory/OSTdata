@@ -4,7 +4,6 @@ from astropy.coordinates import SkyCoord
 from django.db import models
 from django.db.models import Count, Q, QuerySet, Sum
 from django.shortcuts import get_object_or_404
-from django.utils.http import http_date
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status, viewsets
@@ -31,6 +30,7 @@ from ostdata.custom_permissions import (
     get_allowed_runs_to_view_for_user,
     get_object_for_user_or_404,
 )
+from ostdata.http_cache import apply_cache_headers, make_etag, not_modified
 from utilities import get_effective_exposure_type_filter
 
 from .filter import ObjectFilter
@@ -199,10 +199,8 @@ class ObjectViewSet(ObservationSummaryMixin, ObjectLookupMixin, viewsets.ModelVi
             latest_hist = ObjectModel.history.aggregate(m=Max('history_date'))['m']
             # Compute queryset and count for signature (after filters)
             queryset = self.filter_queryset(self.get_queryset())
-            count = queryset.count()
-            sig = f"objects:{count}:{str(latest_hist)}:{hash(request.META.get('QUERY_STRING',''))}"
-            etag = f"W/\"{abs(hash(sig))}\""
-            if request.META.get('HTTP_IF_NONE_MATCH') == etag:
+            etag = make_etag('objects', queryset.count(), latest_hist, request.META.get('QUERY_STRING', ''))
+            if not_modified(request, etag):
                 return Response(status=304)
         except Exception:
             etag = None
@@ -210,16 +208,7 @@ class ObjectViewSet(ObservationSummaryMixin, ObjectLookupMixin, viewsets.ModelVi
             queryset = None
         # Let DRF handle pagination/serialization
         response = super().list(request, *args, **kwargs)
-        try:
-            if etag:
-                response['ETag'] = etag
-            if latest_hist:
-                response['Last-Modified'] = http_date(int(latest_hist.timestamp()))
-            if request.user.is_anonymous:
-                response['Cache-Control'] = 'public, max-age=60'
-        except Exception:
-            pass
-        return response
+        return apply_cache_headers(response, etag, latest_hist, 60 if request.user.is_anonymous else None)
     def get_permissions(self):
         # Use authenticated-or-readonly; enforce ACL in handlers for unsafe ops
         return [IsAuthenticatedOrReadOnly()]
@@ -704,25 +693,3 @@ class ObjectVuetifyViewSet(ObservationSummaryMixin, ObjectLookupMixin, viewsets.
         except Exception:
             pass
         return resp
-
-    @extend_schema(summary='Retrieve object', description='Get an object by ID.')
-    def retrieve(self, request, *args, **kwargs):
-        """Detail with conditional GET headers."""
-        instance = self._fetch_object()
-        try:
-            hist = instance.history.order_by('-history_date').values_list('history_date', flat=True).first()
-        except Exception:
-            hist = None
-        sig = f"object:{instance.pk}:{str(hist)}"
-        etag = f"W/\"{abs(hash(sig))}\""
-        if request.META.get('HTTP_IF_NONE_MATCH') == etag:
-            return Response(status=304)
-        response = super().retrieve(request, *args, **kwargs)
-        try:
-            if etag:
-                response['ETag'] = etag
-            if hist:
-                response['Last-Modified'] = http_date(int(hist.timestamp()))
-        except Exception:
-            pass
-        return response
