@@ -7,18 +7,19 @@ import test from 'node:test'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
-test('ObservationRunDetail notes use text interpolation, not v-html', () => {
-  const src = readFileSync(join(root, 'src/views/ObservationRunDetail.vue'), 'utf8')
-  assert.doesNotMatch(src, /v-html=.*note/)
-  assert.match(src, /class="notes-text"/)
-  assert.match(src, /\{\{\s*run\?\.note/)
+test('notes card renders notes as text interpolation, not v-html', () => {
+  const src = readFileSync(join(root, 'src/components/ui/NotesTagsRow.vue'), 'utf8')
+  assert.doesNotMatch(src, /v-html/)
+  assert.match(src, /<div v-if="note" class="notes-text">\{\{\s*note\s*\}\}<\/div>/)
 })
 
-test('ObjectDetail notes use text interpolation, not v-html', () => {
-  const src = readFileSync(join(root, 'src/views/ObjectDetail.vue'), 'utf8')
-  assert.doesNotMatch(src, /v-html=.*note/)
-  assert.match(src, /class="notes-text"/)
-})
+for (const view of ['ObservationRunDetail', 'ObjectDetail']) {
+  test(`${view} shows notes through the notes card, not v-html`, () => {
+    const src = readFileSync(join(root, `src/views/${view}.vue`), 'utf8')
+    assert.doesNotMatch(src, /v-html=.*note/)
+    assert.match(src, /<NotesTagsRow[\s\S]*?:note="(run|object)\?\.note \|\| ''"/)
+  })
+}
 
 test('download job APIs send X-Download-Token header', () => {
   const api = readFileSync(join(root, 'src/services/api.js'), 'utf8')

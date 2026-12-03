@@ -16,7 +16,7 @@ from django.utils.timezone import make_aware
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import viewsets
-from rest_framework.decorators import api_view, parser_classes, permission_classes
+from rest_framework.decorators import action, api_view, parser_classes, permission_classes
 from rest_framework.filters import OrderingFilter
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -261,6 +261,16 @@ class RunViewSet(viewsets.ModelViewSet):
 
     def get_serializer_class(self):
         return RunSerializer
+
+    @extend_schema(summary='Names of the visible observation runs (choices of run selects), newest first')
+    @action(detail=False, methods=['get'], url_path='names', pagination_class=None)
+    def names(self, request):
+        """
+        [{pk, name}] of all runs the user may see: run selects need only the names. The full list
+        (counts per run over all data files) took seconds, the select had no choices until then.
+        """
+        runs = get_allowed_runs_to_view_for_user(ObservationRun.objects.all(), request.user)
+        return Response({'results': list(runs.order_by('-mid_observation_jd', '-name').values('pk', 'name'))})
 
     @extend_schema(
         summary='List observation runs',

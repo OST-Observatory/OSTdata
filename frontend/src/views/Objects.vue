@@ -93,7 +93,7 @@
                 density="comfortable"
                 variant="outlined"
                 :loading="loadingRuns"
-                :filter="customFilter"
+                :custom-filter="searchFilter"
                 clearable
                 return-object
               >
@@ -669,6 +669,7 @@ import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import TagChip from '@/components/ui/TagChip.vue'
 import FilterChip from '@/components/ui/FilterChip.vue'
+import { searchFilter } from '@/utils/search'
 import { formatDuration, spectrographColor, spectrographLabel } from '@/constants/classification'
 import { confirmAction } from '@/composables/useConfirm'
 
@@ -860,8 +861,8 @@ const formatDec = (dec) => {
 const fetchObservationRuns = async () => {
   try {
     loadingRuns.value = true
-    const response = await api.getAllObservationRuns()
-    
+    const response = await api.getObservationRunNames()
+
     // Create a Map to ensure unique names
     const uniqueRuns = new Map()
     response.results.forEach(run => {
@@ -976,12 +977,6 @@ const formatExposureTime = (seconds) => {
 }
 
 // Add this new function for custom filtering
-const customFilter = (item, queryText, itemText) => {
-  const textOne = item.raw.name.toLowerCase()
-  const searchText = queryText.toLowerCase()
-  return textOne.indexOf(searchText) > -1
-}
-
 // Debounced sync for text search
 const debouncedSyncQuery = debounce(() => {
   syncQueryAndFetch()

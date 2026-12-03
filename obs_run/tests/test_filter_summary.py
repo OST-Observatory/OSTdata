@@ -152,6 +152,10 @@ class FilterApiTest(APITestCase):
             galaxy = next(o for o in listed if o['pk'] == self.galaxy.pk)
             self.assertEqual([f['filter'] for f in galaxy['observations']['filters']], ['V', 'Ha'], url)
 
+    def test_run_names_for_selects(self):
+        names = self.client.get('/api/runs/runs/names/').json()['results']
+        self.assertEqual(names, [{'pk': self.run.pk, 'name': '2026-11-22'}])  # private run left out
+
     def test_filter_names_of_visible_files(self):
         names = self.client.get('/api/runs/datafiles/filter-names/').json()['results']
         self.assertEqual([n['filter'] for n in names], ['B', 'V', 'Ha'])  # OIII only in a private run

@@ -33,6 +33,9 @@
                         :items="observationRuns"
                         item-title="name"
                         item-value="name"
+                        :custom-filter="searchFilter"
+                        :loading="loadingRuns"
+                        :no-data-text="loadingRuns ? 'Loading observation runs …' : 'No matching observation run'"
                         label="Observation Run"
                         density="comfortable"
                         variant="outlined"
@@ -425,7 +428,7 @@
             variant="outlined"
             clearable
             hide-no-data
-            :filter="() => true"
+            no-filter
             :no-data-text="linkObjectSearchLoading ? 'Searching…' : 'Type to search objects (min. 2 characters)'"
             @update:search="searchObjectsForLink"
           >
@@ -482,6 +485,7 @@ import ClassificationEditDialog from '@/components/datafiles/ClassificationEditD
 import SpectrographSuggestionPanel from '@/components/datafiles/SpectrographSuggestionPanel.vue'
 import DataFileQuickActions from '@/components/datafiles/DataFileQuickActions.vue'
 import FilterChip from '@/components/ui/FilterChip.vue'
+import { searchFilter } from '@/utils/search'
 import {
   BAD_QUALITY_FLAGS,
   EXPOSURE_TYPE_ITEMS,
@@ -1173,12 +1177,16 @@ async function confirmUnlinkFromObjects() {
   }
 }
 
+const loadingRuns = ref(false)
 async function loadObservationRuns() {
+  loadingRuns.value = true
   try {
-    const res = await api.getAllObservationRuns()
+    const res = await api.getObservationRunNames()
     observationRuns.value = res.results ?? res ?? []
   } catch {
     observationRuns.value = []
+  } finally {
+    loadingRuns.value = false
   }
 }
 

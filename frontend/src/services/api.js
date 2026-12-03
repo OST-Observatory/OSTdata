@@ -141,7 +141,8 @@ export const api = {
       params: refresh ? { refresh: 1 } : undefined,
     }),
   getObservationRuns: (params) => fetchWithAuth('/runs/runs/', { params }),
-  getAllObservationRuns: () => fetchWithAuth('/runs/runs/?limit=1000'),  // Get all runs for filtering
+  // Names of all visible runs, newest first (choices of run selects; much faster than the full list)
+  getObservationRunNames: () => fetchWithAuth('/runs/runs/names/'),
   updateObservationRun: (id, data) => fetchWithAuth(`/runs/runs/${id}/`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteObservationRun: (id) => fetchWithAuth(`/runs/runs/${id}/`, { method: 'DELETE', acceptableStatus: [404] }),
   // getRunDataFiles: deprecated in favor of paged datafiles endpoint

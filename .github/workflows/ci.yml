@@ -107,7 +107,7 @@ jobs:
       - name: Install
         run: npm ci
       - name: Security helper tests
-        run: node --test tests/security_notes_download.test.mjs
+        run: node --test tests/*.test.mjs
       - name: npm audit
         run: npm audit --audit-level=high
       - name: Build
