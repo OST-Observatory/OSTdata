@@ -120,9 +120,19 @@ def object_filter_summary(obj):
 
 
 def object_spectra_summary(obj):
+    """Spectra linked to an object per spectrograph and camera (spectra_summary)."""
+    return spectra_summary(obj.datafiles.all())
+
+
+def run_spectra_summary(run):
+    """Spectra of an observation run per spectrograph and camera (spectra_summary)."""
+    return spectra_summary(run.datafile_set.all())
+
+
+def spectra_summary(datafiles):
     """
     [{spectrograph, instrument, n_files, exposure_s, n_nights}] of the spectra (light frames with a
-    spectrograph) linked to an object, per spectrograph and camera.
+    spectrograph) in a data file queryset, per spectrograph and camera.
     """
     from obs_run.models import SPECTROGRAPH_CHOICES
 
@@ -134,7 +144,7 @@ def object_spectra_summary(obj):
         output_field=CharField(),
     )
     rows = (
-        obj.datafiles.filter(effective_exposure_type_q('LI')).exclude(spectrograph='N')
+        datafiles.filter(effective_exposure_type_q('LI')).exclude(spectrograph='N')
         .annotate(camera=camera)
         .values('spectrograph', 'camera')
         .annotate(n_files=Count('pk'), exposure_s=_exposure_sum(),

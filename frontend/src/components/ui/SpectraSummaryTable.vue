@@ -6,7 +6,7 @@
         <th scope="col">Camera</th>
         <th scope="col" class="text-right">Spectra</th>
         <th scope="col" class="text-right">Exposure</th>
-        <th scope="col" class="text-right">Nights</th>
+        <th v-if="showNights" scope="col" class="text-right">Nights</th>
       </tr>
     </thead>
     <tbody>
@@ -20,7 +20,7 @@
         </td>
         <td class="text-right">{{ row.n_files }}</td>
         <td class="text-right">{{ formatDuration(row.exposure_s) }}</td>
-        <td class="text-right">{{ row.n_nights }}</td>
+        <td v-if="showNights" class="text-right">{{ row.n_nights }}</td>
       </tr>
     </tbody>
   </v-table>
@@ -34,6 +34,8 @@ import { cameraColor, formatDuration, spectrographColor, spectrographLabel } fro
 /** Spectra per spectrograph and camera: [{spectrograph, instrument, n_files, exposure_s, n_nights}] (spectra_summary). */
 const props = defineProps({
   summary: { type: Array, default: () => [] },
+  // Off for a single observation run (always one night)
+  showNights: { type: Boolean, default: true },
 })
 
 const rows = computed(() => (Array.isArray(props.summary) ? props.summary : []))

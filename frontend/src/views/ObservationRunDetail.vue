@@ -2,8 +2,8 @@
   <v-container fluid class="run-detail">
       <h1 class="text-h4 mb-2">{{ run?.name || 'Observation Run' }} <span v-if="dateString" class="text-caption text-secondary">({{ dateString }})</span></h1>
       <v-row class="mb-4">
-        <!-- Basic Data -->
-        <v-col cols="12" md="5">
+        <!-- Basic Data (full width when there is no data overview) -->
+        <v-col cols="12" :md="hasDataSummary ? 5 : 12">
           <v-card class="uniform-height">
             <v-card-title class="d-flex align-center justify-space-between">
               Basic Data
@@ -102,283 +102,33 @@
           </v-card>
         </v-col>
 
-        <!-- Notes -->
-        <v-col cols="12" md="4">
+        <!-- Data overview: light frames per filter and/or spectra per instrument -->
+        <v-col v-if="hasDataSummary" cols="12" md="7">
           <v-card class="uniform-height">
-            <v-card-title class="d-flex align-center justify-space-between">
-              Notes
-              <v-tooltip v-if="canEditNotes" text="Edit notes" location="bottom">
-                <template #activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon="mdi-pencil"
-                    size="small"
-                    variant="text"
-                    aria-label="Edit notes"
-                    @click="openNotesDialog"
-                  ></v-btn>
-                </template>
-              </v-tooltip>
+            <v-card-title class="d-flex align-center">
+              <v-tabs v-if="hasFilterSummary && hasSpectraSummary" v-model="summaryTab" density="compact" color="primary">
+                <v-tab value="filters">Light frames per filter</v-tab>
+                <v-tab value="spectra">Spectra</v-tab>
+              </v-tabs>
+              <template v-else>{{ hasFilterSummary ? 'Light frames per filter' : 'Spectra per instrument' }}</template>
             </v-card-title>
             <v-card-text>
-              <v-alert v-if="error" type="error" variant="tonal" class="mb-2">{{ error }}</v-alert>
-              <v-skeleton-loader v-if="loading" type="article"></v-skeleton-loader>
-              <div v-else class="notes-text">{{ run?.note || 'No notes available' }}</div>
-            </v-card-text>
-          </v-card>
-        </v-col>
-
-        <!-- Tags -->
-        <v-col cols="12" md="3">
-          <v-card class="uniform-height">
-            <v-card-title class="d-flex align-center justify-space-between">
-              Tags
-              <v-tooltip v-if="canEditTags" text="Edit tags" location="bottom">
-                <template #activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon="mdi-pencil"
-                    size="small"
-                    variant="text"
-                    aria-label="Edit tags"
-                    @click="openTagDialog"
-                  ></v-btn>
-                </template>
-              </v-tooltip>
-            </v-card-title>
-            <v-card-text>
-              <div v-if="Array.isArray(run?.tags) && run.tags.length" class="d-flex flex-wrap gap-2">
-                <TagChip v-for="(tag, idx) in run.tags" :key="tag?.pk || tag?.name || idx" :tag="tag" />
-              </div>
-              <div v-else class="text-grey">No tags assigned</div>
+              <FilterSummaryTable v-if="showFilterSummary" :summary="run.filters" />
+              <SpectraSummaryTable v-else :summary="run.spectra_summary" :show-nights="false" />
             </v-card-text>
           </v-card>
         </v-col>
       </v-row>
 
-      <!-- Light frames per filter -->
-      <v-row v-if="run?.filters?.some(f => f.filter)" class="mb-4">
-        <v-col cols="12" md="6">
-          <v-card>
-            <v-card-title>Light frames per filter</v-card-title>
-            <v-card-text>
-              <FilterSummaryTable :summary="run.filters" />
-            </v-card-text>
-          </v-card>
-        </v-col>
-      </v-row>
-
-      <!-- Override Flags (Admin only) -->
-      <v-row v-if="canClearRunOverrides" @click="expandOverrideFlagsIfCollapsed" :class="{ 'expand-clickable': !showOverrideFlags }">
-        <v-col cols="12">
-          <v-card class="mb-4">
-            <v-card-title class="d-flex justify-space-between align-center">
-              Override Flags
-              <div class="d-flex align-center" style="gap: 8px">
-                <v-tooltip text="Clear all override flags" location="bottom">
-                  <template #activator="{ props }">
-                    <v-btn
-                      v-bind="props"
-                      v-if="hasAnyOverride"
-                      prepend-icon="mdi-lock-open-variant-outline"
-                      size="default"
-                      variant="outlined"
-                      color="warning"
-                      aria-label="Clear all override flags"
-                      @click.stop="clearAllOverrides"
-                      :loading="clearingOverrides"
-                      :disabled="!showOverrideFlags"
-                      class="override-clear-btn"
-                    >
-                      Clear all
-                    </v-btn>
-                  </template>
-                </v-tooltip>
-                <v-tooltip :text="showOverrideFlags ? 'Collapse section' : 'Expand section'" location="bottom">
-                  <template #activator="{ props }">
-                    <v-btn
-                      v-bind="props"
-                      :icon="showOverrideFlags ? 'mdi-eye-off' : 'mdi-eye'"
-                      size="small"
-                      variant="text"
-                      @click.stop="toggleOverrideFlags"
-                      :aria-label="showOverrideFlags ? 'Collapse section' : 'Expand section'"
-                      :aria-expanded="showOverrideFlags ? 'true' : 'false'"
-                      aria-controls="override-flags-section"
-                    ></v-btn>
-                  </template>
-                </v-tooltip>
-              </div>
-            </v-card-title>
-            <v-card-subtitle v-if="!showOverrideFlags" class="text-caption text-secondary px-4 pt-0 pb-2">
-              Click anywhere on this section to expand.
-            </v-card-subtitle>
-            <v-expand-transition>
-              <div v-show="showOverrideFlags" id="override-flags-section">
-                <v-card-text>
-                  <v-list density="compact">
-                    <v-list-item v-if="run?.name_override">
-                      <template v-slot:prepend>
-                        <v-icon>mdi-lock</v-icon>
-                      </template>
-                      <v-list-item-title>Name</v-list-item-title>
-                      <template v-slot:append>
-                        <v-tooltip text="Clear name override" location="left">
-                          <template #activator="{ props }">
-                            <v-btn
-                              v-bind="props"
-                              icon="mdi-lock-open-variant-outline"
-                              size="small"
-                              variant="text"
-                              color="warning"
-                              @click.stop="clearSingleOverride('name')"
-                              :loading="clearingSingleOverride['name']"
-                              aria-label="Clear name override"
-                            ></v-btn>
-                          </template>
-                        </v-tooltip>
-                      </template>
-                    </v-list-item>
-                    <v-list-item v-if="run?.is_public_override">
-                      <template v-slot:prepend>
-                        <v-icon>mdi-lock</v-icon>
-                      </template>
-                      <v-list-item-title>Public</v-list-item-title>
-                      <template v-slot:append>
-                        <v-tooltip text="Clear public override" location="left">
-                          <template #activator="{ props }">
-                            <v-btn
-                              v-bind="props"
-                              icon="mdi-lock-open-variant-outline"
-                              size="small"
-                              variant="text"
-                              color="warning"
-                              @click.stop="clearSingleOverride('is_public')"
-                              :loading="clearingSingleOverride['is_public']"
-                              aria-label="Clear public override"
-                            ></v-btn>
-                          </template>
-                        </v-tooltip>
-                      </template>
-                    </v-list-item>
-                    <v-list-item v-if="run?.reduction_status_override">
-                      <template v-slot:prepend>
-                        <v-icon>mdi-lock</v-icon>
-                      </template>
-                      <v-list-item-title>Status</v-list-item-title>
-                      <template v-slot:append>
-                        <v-tooltip text="Clear status override" location="left">
-                          <template #activator="{ props }">
-                            <v-btn
-                              v-bind="props"
-                              icon="mdi-lock-open-variant-outline"
-                              size="small"
-                              variant="text"
-                              color="warning"
-                              @click.stop="clearSingleOverride('reduction_status')"
-                              :loading="clearingSingleOverride['reduction_status']"
-                              aria-label="Clear status override"
-                            ></v-btn>
-                          </template>
-                        </v-tooltip>
-                      </template>
-                    </v-list-item>
-                    <v-list-item v-if="run?.photometry_override">
-                      <template v-slot:prepend>
-                        <v-icon>mdi-lock</v-icon>
-                      </template>
-                      <v-list-item-title>Photometry</v-list-item-title>
-                      <template v-slot:append>
-                        <v-tooltip text="Clear photometry override" location="left">
-                          <template #activator="{ props }">
-                            <v-btn
-                              v-bind="props"
-                              icon="mdi-lock-open-variant-outline"
-                              size="small"
-                              variant="text"
-                              color="warning"
-                              @click.stop="clearSingleOverride('photometry')"
-                              :loading="clearingSingleOverride['photometry']"
-                              aria-label="Clear photometry override"
-                            ></v-btn>
-                          </template>
-                        </v-tooltip>
-                      </template>
-                    </v-list-item>
-                    <v-list-item v-if="run?.spectroscopy_override">
-                      <template v-slot:prepend>
-                        <v-icon>mdi-lock</v-icon>
-                      </template>
-                      <v-list-item-title>Spectroscopy</v-list-item-title>
-                      <template v-slot:append>
-                        <v-tooltip text="Clear spectroscopy override" location="left">
-                          <template #activator="{ props }">
-                            <v-btn
-                              v-bind="props"
-                              icon="mdi-lock-open-variant-outline"
-                              size="small"
-                              variant="text"
-                              color="warning"
-                              @click.stop="clearSingleOverride('spectroscopy')"
-                              :loading="clearingSingleOverride['spectroscopy']"
-                              aria-label="Clear spectroscopy override"
-                            ></v-btn>
-                          </template>
-                        </v-tooltip>
-                      </template>
-                    </v-list-item>
-                    <v-list-item v-if="run?.note_override">
-                      <template v-slot:prepend>
-                        <v-icon>mdi-lock</v-icon>
-                      </template>
-                      <v-list-item-title>Note</v-list-item-title>
-                      <template v-slot:append>
-                        <v-tooltip text="Clear note override" location="left">
-                          <template #activator="{ props }">
-                            <v-btn
-                              v-bind="props"
-                              icon="mdi-lock-open-variant-outline"
-                              size="small"
-                              variant="text"
-                              color="warning"
-                              @click.stop="clearSingleOverride('note')"
-                              :loading="clearingSingleOverride['note']"
-                              aria-label="Clear note override"
-                            ></v-btn>
-                          </template>
-                        </v-tooltip>
-                      </template>
-                    </v-list-item>
-                    <v-list-item v-if="run?.mid_observation_jd_override">
-                      <template v-slot:prepend>
-                        <v-icon>mdi-lock</v-icon>
-                      </template>
-                      <v-list-item-title>Date/JD</v-list-item-title>
-                      <template v-slot:append>
-                        <v-tooltip text="Clear date/JD override" location="left">
-                          <template #activator="{ props }">
-                            <v-btn
-                              v-bind="props"
-                              icon="mdi-lock-open-variant-outline"
-                              size="small"
-                              variant="text"
-                              color="warning"
-                              @click.stop="clearSingleOverride('mid_observation_jd')"
-                              :loading="clearingSingleOverride['mid_observation_jd']"
-                              aria-label="Clear date/JD override"
-                            ></v-btn>
-                          </template>
-                        </v-tooltip>
-                      </template>
-                    </v-list-item>
-                    <v-list-item v-if="!hasAnyOverride" title="No overrides" class="text-secondary" />
-                  </v-list>
-                </v-card-text>
-              </div>
-            </v-expand-transition>
-          </v-card>
-        </v-col>
-      </v-row>
+      <!-- Notes and tags (slim line or hidden when both are empty) -->
+      <NotesTagsRow
+        :note="run?.note || ''"
+        :tags="Array.isArray(run?.tags) ? run.tags : []"
+        :can-edit-notes="canEditNotes"
+        :can-edit-tags="canEditTags"
+        @edit-notes="openNotesDialog"
+        @edit-tags="openTagDialog"
+      />
 
       <!-- Edit Observation Run Dialog -->
       <v-dialog v-model="runEditDialog" max-width="640" aria-labelledby="edit-run-title">
@@ -976,6 +726,218 @@
         </v-col>
       </v-row>
 
+      <!-- Override Flags (Admin only) -->
+      <v-row v-if="canClearRunOverrides" @click="expandOverrideFlagsIfCollapsed" :class="{ 'expand-clickable': !showOverrideFlags }">
+        <v-col cols="12">
+          <v-card class="mb-4">
+            <v-card-title class="d-flex justify-space-between align-center">
+              Override Flags
+              <div class="d-flex align-center" style="gap: 8px">
+                <v-tooltip text="Clear all override flags" location="bottom">
+                  <template #activator="{ props }">
+                    <v-btn
+                      v-bind="props"
+                      v-if="hasAnyOverride"
+                      prepend-icon="mdi-lock-open-variant-outline"
+                      size="default"
+                      variant="outlined"
+                      color="warning"
+                      aria-label="Clear all override flags"
+                      @click.stop="clearAllOverrides"
+                      :loading="clearingOverrides"
+                      :disabled="!showOverrideFlags"
+                      class="override-clear-btn"
+                    >
+                      Clear all
+                    </v-btn>
+                  </template>
+                </v-tooltip>
+                <v-tooltip :text="showOverrideFlags ? 'Collapse section' : 'Expand section'" location="bottom">
+                  <template #activator="{ props }">
+                    <v-btn
+                      v-bind="props"
+                      :icon="showOverrideFlags ? 'mdi-eye-off' : 'mdi-eye'"
+                      size="small"
+                      variant="text"
+                      @click.stop="toggleOverrideFlags"
+                      :aria-label="showOverrideFlags ? 'Collapse section' : 'Expand section'"
+                      :aria-expanded="showOverrideFlags ? 'true' : 'false'"
+                      aria-controls="override-flags-section"
+                    ></v-btn>
+                  </template>
+                </v-tooltip>
+              </div>
+            </v-card-title>
+            <v-card-subtitle v-if="!showOverrideFlags" class="text-caption text-secondary px-4 pt-0 pb-2">
+              Click anywhere on this section to expand.
+            </v-card-subtitle>
+            <v-expand-transition>
+              <div v-show="showOverrideFlags" id="override-flags-section">
+                <v-card-text>
+                  <v-list density="compact">
+                    <v-list-item v-if="run?.name_override">
+                      <template v-slot:prepend>
+                        <v-icon>mdi-lock</v-icon>
+                      </template>
+                      <v-list-item-title>Name</v-list-item-title>
+                      <template v-slot:append>
+                        <v-tooltip text="Clear name override" location="left">
+                          <template #activator="{ props }">
+                            <v-btn
+                              v-bind="props"
+                              icon="mdi-lock-open-variant-outline"
+                              size="small"
+                              variant="text"
+                              color="warning"
+                              @click.stop="clearSingleOverride('name')"
+                              :loading="clearingSingleOverride['name']"
+                              aria-label="Clear name override"
+                            ></v-btn>
+                          </template>
+                        </v-tooltip>
+                      </template>
+                    </v-list-item>
+                    <v-list-item v-if="run?.is_public_override">
+                      <template v-slot:prepend>
+                        <v-icon>mdi-lock</v-icon>
+                      </template>
+                      <v-list-item-title>Public</v-list-item-title>
+                      <template v-slot:append>
+                        <v-tooltip text="Clear public override" location="left">
+                          <template #activator="{ props }">
+                            <v-btn
+                              v-bind="props"
+                              icon="mdi-lock-open-variant-outline"
+                              size="small"
+                              variant="text"
+                              color="warning"
+                              @click.stop="clearSingleOverride('is_public')"
+                              :loading="clearingSingleOverride['is_public']"
+                              aria-label="Clear public override"
+                            ></v-btn>
+                          </template>
+                        </v-tooltip>
+                      </template>
+                    </v-list-item>
+                    <v-list-item v-if="run?.reduction_status_override">
+                      <template v-slot:prepend>
+                        <v-icon>mdi-lock</v-icon>
+                      </template>
+                      <v-list-item-title>Status</v-list-item-title>
+                      <template v-slot:append>
+                        <v-tooltip text="Clear status override" location="left">
+                          <template #activator="{ props }">
+                            <v-btn
+                              v-bind="props"
+                              icon="mdi-lock-open-variant-outline"
+                              size="small"
+                              variant="text"
+                              color="warning"
+                              @click.stop="clearSingleOverride('reduction_status')"
+                              :loading="clearingSingleOverride['reduction_status']"
+                              aria-label="Clear status override"
+                            ></v-btn>
+                          </template>
+                        </v-tooltip>
+                      </template>
+                    </v-list-item>
+                    <v-list-item v-if="run?.photometry_override">
+                      <template v-slot:prepend>
+                        <v-icon>mdi-lock</v-icon>
+                      </template>
+                      <v-list-item-title>Photometry</v-list-item-title>
+                      <template v-slot:append>
+                        <v-tooltip text="Clear photometry override" location="left">
+                          <template #activator="{ props }">
+                            <v-btn
+                              v-bind="props"
+                              icon="mdi-lock-open-variant-outline"
+                              size="small"
+                              variant="text"
+                              color="warning"
+                              @click.stop="clearSingleOverride('photometry')"
+                              :loading="clearingSingleOverride['photometry']"
+                              aria-label="Clear photometry override"
+                            ></v-btn>
+                          </template>
+                        </v-tooltip>
+                      </template>
+                    </v-list-item>
+                    <v-list-item v-if="run?.spectroscopy_override">
+                      <template v-slot:prepend>
+                        <v-icon>mdi-lock</v-icon>
+                      </template>
+                      <v-list-item-title>Spectroscopy</v-list-item-title>
+                      <template v-slot:append>
+                        <v-tooltip text="Clear spectroscopy override" location="left">
+                          <template #activator="{ props }">
+                            <v-btn
+                              v-bind="props"
+                              icon="mdi-lock-open-variant-outline"
+                              size="small"
+                              variant="text"
+                              color="warning"
+                              @click.stop="clearSingleOverride('spectroscopy')"
+                              :loading="clearingSingleOverride['spectroscopy']"
+                              aria-label="Clear spectroscopy override"
+                            ></v-btn>
+                          </template>
+                        </v-tooltip>
+                      </template>
+                    </v-list-item>
+                    <v-list-item v-if="run?.note_override">
+                      <template v-slot:prepend>
+                        <v-icon>mdi-lock</v-icon>
+                      </template>
+                      <v-list-item-title>Note</v-list-item-title>
+                      <template v-slot:append>
+                        <v-tooltip text="Clear note override" location="left">
+                          <template #activator="{ props }">
+                            <v-btn
+                              v-bind="props"
+                              icon="mdi-lock-open-variant-outline"
+                              size="small"
+                              variant="text"
+                              color="warning"
+                              @click.stop="clearSingleOverride('note')"
+                              :loading="clearingSingleOverride['note']"
+                              aria-label="Clear note override"
+                            ></v-btn>
+                          </template>
+                        </v-tooltip>
+                      </template>
+                    </v-list-item>
+                    <v-list-item v-if="run?.mid_observation_jd_override">
+                      <template v-slot:prepend>
+                        <v-icon>mdi-lock</v-icon>
+                      </template>
+                      <v-list-item-title>Date/JD</v-list-item-title>
+                      <template v-slot:append>
+                        <v-tooltip text="Clear date/JD override" location="left">
+                          <template #activator="{ props }">
+                            <v-btn
+                              v-bind="props"
+                              icon="mdi-lock-open-variant-outline"
+                              size="small"
+                              variant="text"
+                              color="warning"
+                              @click.stop="clearSingleOverride('mid_observation_jd')"
+                              :loading="clearingSingleOverride['mid_observation_jd']"
+                              aria-label="Clear date/JD override"
+                            ></v-btn>
+                          </template>
+                        </v-tooltip>
+                      </template>
+                    </v-list-item>
+                    <v-list-item v-if="!hasAnyOverride" title="No overrides" class="text-secondary" />
+                  </v-list>
+                </v-card-text>
+              </div>
+            </v-expand-transition>
+          </v-card>
+        </v-col>
+      </v-row>
+
       <!-- Visibility dialog -->
       <v-dialog v-model="visibilityDialog" max-width="820" @keydown.esc.prevent="closeVisibility" aria-labelledby="visibility-title">
         <v-card>
@@ -1080,9 +1042,10 @@ import { getStatusColor } from '@/utils/status'
 import { ensureBokeh } from '@/utils/bokeh'
 import DataFileQuickActions from '@/components/datafiles/DataFileQuickActions.vue'
 import { exposureTypeColor } from '@/constants/classification'
-import TagChip from '@/components/ui/TagChip.vue'
 import FilterChip from '@/components/ui/FilterChip.vue'
 import FilterSummaryTable from '@/components/ui/FilterSummaryTable.vue'
+import NotesTagsRow from '@/components/ui/NotesTagsRow.vue'
+import SpectraSummaryTable from '@/components/ui/SpectraSummaryTable.vue'
 import { confirmAction } from '@/composables/useConfirm'
 
 const route = useRoute()
@@ -1100,6 +1063,13 @@ const clearingOverrides = ref(false)
 const clearingSingleOverride = ref({})
 
 const run = ref(null)
+// Data overview next to the basic data: light frames per filter and spectra per instrument (tabs if both)
+const hasFilterSummary = computed(() => !!run.value?.filters?.some(f => f.filter))
+const hasSpectraSummary = computed(() => !!run.value?.spectra_summary?.length)
+const hasDataSummary = computed(() => hasFilterSummary.value || hasSpectraSummary.value)
+const summaryTab = ref('filters')
+const showFilterSummary = computed(() => hasFilterSummary.value
+  && (!hasSpectraSummary.value || summaryTab.value === 'filters'))
 const loading = ref(false)
 const error = ref(null)
 const objects = ref([])
@@ -2252,10 +2222,6 @@ const binningOptions = computed(() => {
 <style scoped>
 .run-detail {
   padding: 20px 0;
-}
-.notes-text {
-  white-space: pre-wrap;
-  word-break: break-word;
 }
 
 .conditions-wrapper {

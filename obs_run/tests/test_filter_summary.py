@@ -129,6 +129,16 @@ class FilterApiTest(APITestCase):
         detail = self.client.get(f'/api/runs/runs/{self.run.pk}/').json()
         self.assertEqual(detail['filters'], run['filters'])
 
+    def test_run_detail_has_spectra_summary(self):
+        spectrum = _file(self.run, 'spectrum', spectrograph='B', exptime=600)
+        DataFile.objects.filter(pk=spectrum.pk).update(instrument_normalized='QHY 268M')
+        detail = self.client.get(f'/api/runs/runs/{self.run.pk}/').json()
+        self.assertEqual(detail['spectra_summary'], [
+            {'spectrograph': 'B', 'instrument': 'QHY 268M', 'n_files': 1, 'exposure_s': 600.0, 'n_nights': 1},
+        ])
+        listed = self.client.get('/api/runs/runs/').json()['results']
+        self.assertIsNone(next(r for r in listed if r['pk'] == self.run.pk)['spectra_summary'])
+
     def test_object_detail_has_filter_summary(self):
         detail = self.client.get(f'/api/objects/{self.galaxy.pk}/').json()
         self.assertEqual([f['filter'] for f in detail['filter_summary']], ['V', 'Ha'])

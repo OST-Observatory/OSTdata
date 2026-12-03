@@ -80,6 +80,7 @@ class RunSerializer(ModelSerializer):
     n_light = SerializerMethodField()
     instruments = SerializerMethodField()
     filters = SerializerMethodField()
+    spectra_summary = SerializerMethodField()
     calibration_only = SerializerMethodField()
     n_flat = SerializerMethodField()
     n_dark = SerializerMethodField()
@@ -104,6 +105,7 @@ class RunSerializer(ModelSerializer):
             'spectroscopy',
             'instruments',
             'filters',
+            'spectra_summary',
             'calibration_only',
             'tags',
             'tag_ids',
@@ -245,6 +247,15 @@ class RunSerializer(ModelSerializer):
             return page[obj.pk]
         from obs_run.filter_summary import runs_filter_summary
         return runs_filter_summary([obj.pk])[obj.pk]
+
+    @extend_schema_field(OpenApiTypes.OBJECT)
+    def get_spectra_summary(self, obj):
+        """Spectra per spectrograph and camera (count, exposure time); detail view only."""
+        view = self.context.get('view')
+        if getattr(view, 'action', None) != 'retrieve':
+            return None
+        from obs_run.filter_summary import run_spectra_summary
+        return run_spectra_summary(obj)
 
     @extend_schema_field(OpenApiTypes.BOOL)
     def get_calibration_only(self, obj) -> bool:
