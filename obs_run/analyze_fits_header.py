@@ -458,6 +458,34 @@ def canonical_instrument(name, naxis1=-1, naxis2=-1, pixel_size=-1, binning_x=1,
     return normalize_instrument(raw)
 
 
+def fits_instrument(header_data):
+    """
+    Camera name stored for a FITS file (``header_data`` from ``extract_fits_header_info``): the INSTRUME
+    value, or for generic / missing names (e.g. 'ASI Camera (1)') the camera inferred from the image
+    geometry, the sensor type and the name. Cameras sharing a sensor (QHY 268M / ZWO ASI2600MC Pro) are
+    told apart by the header name; if nothing decides, the header value is kept.
+    """
+    header_instr = header_data.get('instrument', '') or ''
+    candidates = detect_instruments(
+        header_data.get('naxis1', -1),
+        header_data.get('naxis2', -1),
+        header_data.get('pixel_size', -1),
+        header_data.get('binning_x', 1),
+        header_data.get('binning_y', 1),
+        header_data.get('color_sensor'),
+    )
+    inferred = resolve_instrument(candidates, header_instr)
+    if inferred:
+        lower = header_instr.strip().lower()
+        if not header_instr or any(marker in lower for marker in FITS_GENERIC_INSTRUMENT_MARKERS):
+            return inferred
+    return header_data.get('instrument', 'Unknown')
+
+
+#   Header camera names that only say that some camera was used: replaced by the inferred camera
+FITS_GENERIC_INSTRUMENT_MARKERS = ('unknown', 'uk', 'qhyccd-cameras-capture', 'asi camera (1)')
+
+
 def analyze_fits(datafile, save=True):
     """
         Extract HEADER information from the FITS files
@@ -654,37 +682,9 @@ def analyze_fits(datafile, save=True):
     if should_allow_auto_update(datafile, 'main_target') and not linked:
         datafile.main_target = datafile.header_target_name
 
-    # Infer instrument from header/geometry if header instrument is generic or missing
-    try:
-        header_instr = header_data.get('instrument', '') or ''
-    except Exception:
-        header_instr = ''
-
     datafile.color_sensor = header_data.get('color_sensor')
-    candidates = detect_instruments(
-        header_data.get('naxis1', -1),
-        header_data.get('naxis2', -1),
-        header_data.get('pixel_size', -1),
-        header_data.get('binning_x', 1),
-        header_data.get('binning_y', 1),
-        datafile.color_sensor,
-    )
-    # Cameras sharing a sensor (e.g. QHY 268M / ZWO ASI2600MC Pro) are told apart by the header name;
-    # if nothing decides, no camera is inferred
-    inferred = resolve_instrument(candidates, header_instr)
-
-    # Prefer inferred instrument when header is generic or missing
-    generic_markers = ['unknown', 'uk', 'qhyccd-cameras-capture', 'asi camera (1)']
-    assign_inferred = False
-    if inferred:
-        if not header_instr:
-            assign_inferred = True
-        else:
-            lower = header_instr.strip().lower()
-            if any(g in lower for g in generic_markers):
-                assign_inferred = True
-    if assign_inferred and should_allow_auto_update(datafile, 'instrument'):
-        datafile.instrument = inferred
+    if should_allow_auto_update(datafile, 'instrument'):
+        datafile.instrument = fits_instrument(header_data)
 
     #   Derived field (save() keeps it in sync); set here so dry runs report it too
     datafile.instrument_normalized = canonical_instrument(

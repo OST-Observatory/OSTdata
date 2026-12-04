@@ -3,7 +3,7 @@ from collections import Counter
 from django.core.management.base import BaseCommand
 from django.db.models import Q
 
-from obs_run.analyze_fits_header import canonical_instrument, fits_color_sensor
+from obs_run.analyze_fits_header import canonical_instrument, extract_fits_header_info, fits_instrument
 from obs_run.analyze_image_and_video_header import (
     read_ser_header,
     ser_camera_name,
@@ -35,9 +35,16 @@ def camera_info_updates(datafile, kind):
     updates = {}
     header_camera = ''
     if kind == 'fits':
-        color = fits_color_sensor(datafile.get_fits_header())
+        header_data = extract_fits_header_info(datafile.get_fits_header())
+        color = header_data.get('color_sensor')
         if color is not None and datafile.color_sensor != color:
             updates['color_sensor'] = color
+        header_camera = str(header_data.get('instrument') or '').strip()
+        #   the camera name analyze_fits stores (generic driver names resolved); older versions
+        #   resolved e.g. 'ASI Camera (1)' by the catalog order to the QHY 268M
+        camera = str(fits_instrument(header_data) or '')[:50]
+        if camera and camera != datafile.instrument and should_allow_auto_update(datafile, 'instrument'):
+            updates['instrument'] = camera
     elif kind == 'ser':
         header = read_ser_header(datafile.datafile)
         color = ser_color_sensor(header.get('ColorID'))
@@ -57,7 +64,8 @@ def camera_info_updates(datafile, kind):
 class Command(BaseCommand):
     help = (
         'Fill camera information for existing files from their headers: sensor type (FITS BAYERPAT, '
-        'SER ColorID), camera name (SER) and frame size (AVI/MOV). Only these fields are written; '
+        'SER ColorID), camera name (FITS, SER; generic driver names resolved as in analyze_fits) and '
+        'frame size (AVI/MOV). Only these fields are written; '
         'instrument_normalized is updated on save. Unlike reanalyze_fits, no other header values, '
         'targets or object associations are touched.'
     )

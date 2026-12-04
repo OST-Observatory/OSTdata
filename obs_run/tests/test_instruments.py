@@ -254,6 +254,24 @@ class BackfillCameraInfoTest(TestCase):
         for datafile in (fits_file, ser_file, avi_file):
             self.assertEqual(datafile.main_target, 'M 42')
 
+    def test_fits_camera_name_from_generic_header(self):
+        # Older versions resolved 'ASI Camera (1)' by the catalog order to the QHY 268M
+        wrong = self._file('m.fit', 'FITS', instrument='QHY 268M', naxis1=6248, naxis2=4176, pixel_size=3.76)
+        protected = self._file('p.fit', 'FITS', instrument='QHY 268M', instrument_override=True,
+                               naxis1=6248, naxis2=4176, pixel_size=3.76)
+        header = {'INSTRUME': 'ASI Camera (1)', 'NAXIS1': 6248, 'NAXIS2': 4176, 'XPIXSZ': 3.76}
+        with patch.object(DataFile, 'get_fits_header', return_value=header):
+            self.assertIn('DRY RUN: 1 files would change', self._run('--kind', 'fits', '--dry-run'))
+            wrong.refresh_from_db()
+            self.assertEqual(wrong.instrument, 'QHY 268M')
+            output = self._run('--kind', 'fits')
+        self.assertIn("'QHY 268M' -> 'ZWO ASI2600MC Pro'", output)
+        wrong.refresh_from_db()
+        self.assertEqual((wrong.instrument, wrong.instrument_normalized), ('ZWO ASI2600MC Pro', 'ZWO ASI2600MC Pro'))
+        self.assertEqual(wrong.main_target, 'M 42')  # nothing else touched
+        protected.refresh_from_db()
+        self.assertEqual(protected.instrument, 'QHY 268M')
+
     def test_dry_run_and_protected_instrument(self):
         ser_file = self._file('d.ser', 'SER', instrument='My camera', instrument_override=True)
         with patch(f'{self.CMD}.read_ser_header', return_value={'Instrument': 'ZWO ASI174MM', 'ColorID': 8}):
