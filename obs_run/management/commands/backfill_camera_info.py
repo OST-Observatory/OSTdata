@@ -3,7 +3,12 @@ from collections import Counter
 from django.core.management.base import BaseCommand
 from django.db.models import Q
 
-from obs_run.analyze_fits_header import canonical_instrument, extract_fits_header_info, fits_instrument
+from obs_run.analyze_fits_header import (
+    canonical_instrument,
+    extract_fits_header_info,
+    fits_instrument,
+    is_placeholder_instrument,
+)
 from obs_run.analyze_image_and_video_header import (
     read_ser_header,
     ser_camera_name,
@@ -43,7 +48,11 @@ def camera_info_updates(datafile, kind):
         #   the camera name analyze_fits stores (generic driver names resolved); older versions
         #   resolved e.g. 'ASI Camera (1)' by the catalog order to the QHY 268M
         camera = str(fits_instrument(header_data) or '')[:50]
-        if camera and camera != datafile.instrument and should_allow_auto_update(datafile, 'instrument'):
+        #   a known camera is never replaced by a placeholder ('UK': no INSTRUME and a frame size that
+        #   identifies no camera, e.g. 1532 x 1020 of an ST-8 with overscan)
+        replaceable = not is_placeholder_instrument(camera) or is_placeholder_instrument(datafile.instrument)
+        if (camera and replaceable and camera != datafile.instrument
+                and should_allow_auto_update(datafile, 'instrument')):
             updates['instrument'] = camera
     elif kind == 'ser':
         header = read_ser_header(datafile.datafile)
@@ -102,6 +111,7 @@ class Command(BaseCommand):
                     continue
                 changed += 1
                 old_normalized = datafile.instrument_normalized
+                old_raw = datafile.instrument
                 for field, value in updates.items():
                     setattr(datafile, field, value)
                 if not dry_run:
@@ -114,13 +124,16 @@ class Command(BaseCommand):
                         datafile.binning_x, datafile.binning_y, datafile.color_sensor,
                     )
                 size = f'{int(datafile.naxis1)}x{int(datafile.naxis2)}' if datafile.naxis1 > 0 else '?'
-                changes[(kind, old_normalized, new_normalized, header_camera, size)] += 1
+                raw = f"stored {old_raw!r} -> {datafile.instrument!r}, " if 'instrument' in updates else ''
+                changes[(kind, old_normalized, new_normalized, raw, header_camera, size)] += 1
             self.stdout.write(f'{kind}: {checked} files checked, {changed} with new camera information')
 
-        self.stdout.write('  files  kind   instrument_normalized: old -> new   [header camera, frame size]')
-        for (kind, old, new, header_camera, size), count in sorted(changes.items(), key=lambda kv: -kv[1]):
+        self.stdout.write(
+            '  files  kind   instrument_normalized: old -> new   [stored instrument, header camera, frame size]'
+        )
+        for (kind, old, new, raw, header_camera, size), count in sorted(changes.items(), key=lambda kv: -kv[1]):
             hint = f'header {header_camera!r}, ' if header_camera else ''
-            self.stdout.write(f'  {count:>7}  {kind:<5}  {old!r} -> {new!r}   [{hint}{size}]')
+            self.stdout.write(f'  {count:>7}  {kind:<5}  {old!r} -> {new!r}   [{raw}{hint}{size}]')
         total = sum(changes.values())
         if dry_run:
             self.stdout.write(self.style.WARNING(f'DRY RUN: {total} files would change'))

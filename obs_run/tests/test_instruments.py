@@ -266,11 +266,20 @@ class BackfillCameraInfoTest(TestCase):
             self.assertEqual(wrong.instrument, 'QHY 268M')
             output = self._run('--kind', 'fits')
         self.assertIn("'QHY 268M' -> 'ZWO ASI2600MC Pro'", output)
+        self.assertIn("stored 'QHY 268M' -> 'ZWO ASI2600MC Pro', header 'ASI Camera (1)', 6248x4176", output)
         wrong.refresh_from_db()
         self.assertEqual((wrong.instrument, wrong.instrument_normalized), ('ZWO ASI2600MC Pro', 'ZWO ASI2600MC Pro'))
         self.assertEqual(wrong.main_target, 'M 42')  # nothing else touched
         protected.refresh_from_db()
         self.assertEqual(protected.instrument, 'QHY 268M')
+
+    def test_known_fits_camera_not_replaced_by_placeholder(self):
+        # No INSTRUME and a frame size that identifies no camera (ST-8 with overscan): keep the name
+        st8 = self._file('s.fit', 'FITS', instrument='SBIG ST-8', naxis1=1532, naxis2=1020)
+        with patch.object(DataFile, 'get_fits_header', return_value={'NAXIS1': 1532, 'NAXIS2': 1020}):
+            self.assertIn('0 files updated', self._run('--kind', 'fits'))
+        st8.refresh_from_db()
+        self.assertEqual((st8.instrument, st8.instrument_normalized), ('SBIG ST-8', 'SBIG ST-8'))
 
     def test_dry_run_and_protected_instrument(self):
         ser_file = self._file('d.ser', 'SER', instrument='My camera', instrument_override=True)
