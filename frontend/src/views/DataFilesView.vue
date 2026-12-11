@@ -423,6 +423,7 @@
             :loading="linkObjectSearchLoading"
             item-title="name"
             item-value="pk"
+            return-object
             label="Object"
             placeholder="Search by name (e.g. M67, NGC 7000)"
             variant="outlined"
@@ -433,7 +434,7 @@
             @update:search="searchObjectsForLink"
           >
             <template #item="{ props, item }">
-              <v-list-item v-bind="props" :subtitle="item.raw?.object_type_display">
+              <v-list-item v-bind="props" :subtitle="linkObjectItemSubtitle(item.raw)">
                 <template #title>{{ item.raw?.name }}</template>
               </v-list-item>
             </template>
@@ -1094,31 +1095,59 @@ function openLinkObjectDialog(item) {
     linkObjectDatafileIds.value = selectedIds.value.length ? [...selectedIds.value] : []
   }
   linkObjectForm.value = { selectedObject: null }
+  if (linkObjectSearchTimer) clearTimeout(linkObjectSearchTimer)
+  linkObjectSearchSeq++
+  linkObjectSearchLoading.value = false
   linkObjectSearchResults.value = []
   linkObjectSingle.value = item ? item.pk : null
   linkObjectDialog.value = true
 }
 
-async function searchObjectsForLink(q) {
+function linkObjectItemSubtitle(obj) {
+  if (!obj) return ''
+  const parts = []
+  if (obj.object_type_display) parts.push(obj.object_type_display)
+  if (obj.search_match_via) parts.push(`via alias ${obj.search_match_via}`)
+  return parts.join(' · ')
+}
+
+let linkObjectSearchTimer = null
+let linkObjectSearchSeq = 0
+
+function searchObjectsForLink(q) {
   const search = (q || '').trim()
+  if (linkObjectSearchTimer) clearTimeout(linkObjectSearchTimer)
+  const seq = ++linkObjectSearchSeq
+  const selected = linkObjectForm.value.selectedObject
+  // Vuetify resets/sets the search text on blur and on selection; do not
+  // re-query (or wipe the list) in those cases, otherwise the selected item
+  // disappears from the items and its raw id is shown.
+  if (!search || (selected && search === selected.name)) {
+    linkObjectSearchLoading.value = false
+    return
+  }
   if (search.length < 2) {
-    linkObjectSearchResults.value = []
+    linkObjectSearchResults.value = selected ? [selected] : []
+    linkObjectSearchLoading.value = false
     return
   }
   linkObjectSearchLoading.value = true
-  try {
-    const res = await api.getObjectsVuetify({ page: 1, itemsPerPage: 50, search })
-    const list = res?.items || res?.results || []
-    linkObjectSearchResults.value = list
-  } catch (e) {
-    linkObjectSearchResults.value = []
-  } finally {
-    linkObjectSearchLoading.value = false
-  }
+  linkObjectSearchTimer = setTimeout(async () => {
+    try {
+      const res = await api.getObjectsVuetify({ page: 1, itemsPerPage: 50, search })
+      // Ignore responses of outdated queries (typing fires several requests)
+      if (seq !== linkObjectSearchSeq) return
+      linkObjectSearchResults.value = res?.items || res?.results || []
+    } catch (e) {
+      if (seq === linkObjectSearchSeq) linkObjectSearchResults.value = []
+    } finally {
+      if (seq === linkObjectSearchSeq) linkObjectSearchLoading.value = false
+    }
+  }, 250)
 }
 
 async function saveLinkObject() {
-  const objectId = linkObjectForm.value.selectedObject
+  const objectId = linkObjectForm.value.selectedObject?.pk
   if (!objectId || linkObjectDatafileIds.value.length === 0) return
   linkObjectSaving.value = true
   if (linkObjectDialogBulk.value) busy.value.linkObject = true
