@@ -336,7 +336,7 @@
       <v-card-actions class="d-flex align-center justify-space-between px-4 py-2">
         <div class="d-flex align-center">
           <span class="text-body-2 mr-4">Items per page:</span>
-          <v-select v-model="itemsPerPage" :items="[10, 25, 50, 100, 500, 1000, -1]" :item-title="x => x === -1 ? 'All' : String(x)" :item-value="x => x" density="compact" variant="outlined" hide-details style="width: 100px" @update:model-value="handleItemsPerPageChange" />
+          <v-select v-model="itemsPerPage" :items="ITEMS_PER_PAGE_OPTIONS" item-title="title" item-value="value" density="compact" variant="outlined" hide-details style="width: 100px" @update:model-value="handleItemsPerPageChange" />
         </div>
         <div class="d-flex align-center">
           <span class="text-body-2 mr-4">{{ paginationInfo }}</span>
@@ -472,6 +472,7 @@
 </template>
 
 <script setup>
+import { ITEMS_PER_PAGE_OPTIONS } from '@/utils/pagination'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/services/api'

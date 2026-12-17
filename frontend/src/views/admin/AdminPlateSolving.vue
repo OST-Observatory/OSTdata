@@ -283,9 +283,9 @@
           <span class="text-body-2 mr-4">Items per page:</span>
           <v-select
             v-model="itemsPerPage"
-            :items="[10, 25, 50, 100, 500, 1000, -1]"
-            :item-title="item => item === -1 ? 'All' : item.toString()"
-            :item-value="item => item"
+            :items="ITEMS_PER_PAGE_OPTIONS"
+            item-title="title"
+            item-value="value"
             density="compact"
             variant="outlined"
             hide-details
@@ -407,6 +407,7 @@
 </template>
 
 <script setup>
+import { ITEMS_PER_PAGE_OPTIONS } from '@/utils/pagination'
 import { ref, computed, onMounted } from 'vue'
 import { api } from '@/services/api'
 import { useNotifyStore } from '@/store/notify'

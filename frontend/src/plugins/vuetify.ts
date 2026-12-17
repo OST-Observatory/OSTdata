@@ -12,6 +12,7 @@ import '@/styles/forms.css'
 import { createVuetify, type ThemeDefinition } from 'vuetify'
 import * as components from 'vuetify/components'
 import * as directives from 'vuetify/directives'
+import { ITEMS_PER_PAGE_OPTIONS } from '@/utils/pagination'
 
 /*
  * Categorical colors for chips that tell categories apart (exposure types, spectrographs, cameras):
@@ -265,6 +266,7 @@ export default createVuetify({
       density: 'comfortable',
       hover: true,
       class: 'custom-table',
+      itemsPerPageOptions: ITEMS_PER_PAGE_OPTIONS,
     },
     VAlert: {
       rounded: 'md',

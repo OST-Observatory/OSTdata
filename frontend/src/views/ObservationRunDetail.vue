@@ -609,7 +609,7 @@
                 <span class="text-body-2 mr-4">Items per page:</span>
                 <v-select
                   v-model="dataFilesItemsPerPage"
-                  :items="dataFilesPageSizeOptions"
+                  :items="ITEMS_PER_PAGE_OPTIONS"
                   item-title="title"
                   item-value="value"
                   density="compact"
@@ -1030,6 +1030,7 @@
 </template>
 
 <script setup>
+import { ITEMS_PER_PAGE_OPTIONS } from '@/utils/pagination'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '@/services/api'
@@ -1087,13 +1088,6 @@ const loadingDataFiles = ref(false)
 const dataFilesPage = ref(1)
 const dataFilesItemsPerPage = ref(10)
 const dataFilesTotal = ref(0)
-const dataFilesPageSizeOptions = [
-  { title: '10', value: 10 },
-  { title: '25', value: 25 },
-  { title: '50', value: 50 },
-  { title: '100', value: 100 },
-  { title: 'All', value: -1 },
-]
 const dfFilterTarget = ref('')
 const dfFilterType = ref('')
 const dfFilterInstrument = ref('')

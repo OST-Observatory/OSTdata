@@ -459,9 +459,9 @@
             <span class="text-body-2 mr-4">Items per page:</span>
             <v-select
               v-model="itemsPerPage"
-              :items="[10, 25, 50, 100, -1]"
-              :item-title="item => item === -1 ? 'All' : item.toString()"
-              :item-value="item => item"
+              :items="ITEMS_PER_PAGE_OPTIONS"
+              item-title="title"
+              item-value="value"
               density="compact"
               variant="outlined"
               hide-details
@@ -656,6 +656,7 @@
 </template>
 
 <script setup>
+import { ITEMS_PER_PAGE_OPTIONS } from '@/utils/pagination'
 import { ref, onMounted, watch, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useQuerySync } from '@/composables/useQuerySync'

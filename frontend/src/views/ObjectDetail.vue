@@ -526,7 +526,7 @@
                   <span class="text-body-2 mr-4">Items per page:</span>
                   <v-select
                     v-model="runItemsPerPage"
-                    :items="runPageSizeOptions"
+                    :items="ITEMS_PER_PAGE_OPTIONS"
                     item-title="title"
                     item-value="value"
                     density="compact"
@@ -834,7 +834,7 @@
                   <span class="text-body-2 mr-4">Items per page:</span>
                   <v-select
                     v-model="objDfItemsPerPage"
-                    :items="objDfPageSizeOptions"
+                    :items="ITEMS_PER_PAGE_OPTIONS"
                     item-title="title"
                     item-value="value"
                     density="compact"
@@ -1317,6 +1317,7 @@
 </template>
 
 <script setup>
+import { ITEMS_PER_PAGE_OPTIONS } from '@/utils/pagination'
 import { ref, onMounted, computed, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '@/services/api'
@@ -1405,13 +1406,6 @@ const objDfSortBy = ref([{ key: 'obs_date', order: 'desc' }])
 // Client-side pagination for Observation Runs table
 const runPage = ref(1)
 const runItemsPerPage = ref(10)
-const runPageSizeOptions = [
-  { title: '10', value: 10 },
-  { title: '25', value: 25 },
-  { title: '50', value: 50 },
-  { title: '100', value: 100 },
-  { title: 'All', value: -1 },
-]
 const basicDialog = ref(false)
 const savingBasic = ref(false)
 const savingTags = ref(false)
@@ -2440,13 +2434,6 @@ const objDfPaginationInfo = computed(() => {
   return `${start}-${end} of ${sortedDataFiles.value.length}`
 })
 
-const objDfPageSizeOptions = [
-  { title: '10', value: 10 },
-  { title: '25', value: 25 },
-  { title: '50', value: 50 },
-  { title: '100', value: 100 },
-  { title: 'All', value: -1 },
-]
 
 const handleObjDfPageChange = (newPage) => {
   if (newPage >= 1 && newPage <= objDfTotalPages.value) {
