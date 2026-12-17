@@ -75,10 +75,10 @@
           <v-card-actions class="justify-center pb-4">
             <v-btn
               variant="text"
-              to="/dashboard"
+              to="/"
               color="primary"
             >
-              Back to Dashboard
+              Back to Home
             </v-btn>
           </v-card-actions>
         </v-card>

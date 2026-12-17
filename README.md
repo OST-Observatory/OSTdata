@@ -594,20 +594,15 @@ ENABLE_FS_RECONCILE=true
 
 Ensure Celery Beat is running (see Celery section). The task runs daily at 03:00 by default and logs a summary.
 
-### Optional dashboard stats pre-computation (Celery Beat)
+### Dashboard stats pre-computation (Celery Beat)
 
-The dashboard page aggregates statistics across all files, objects, and runs. On large archives (100k+ files), this can be slow on first load. To keep the dashboard snappy, enable background pre-computation:
+The dashboard on the start page aggregates statistics across all public files, objects, and runs. To keep it fast, a Celery Beat task pre-computes them every 30 minutes (enabled by default; disable with):
 
 ```
-ENABLE_DASHBOARD_STATS_REFRESH=true
+ENABLE_DASHBOARD_STATS_REFRESH=false
 ```
 
-This schedules a Celery Beat task that runs every 30 minutes and caches the results:
-
-- Main stats (file counts, object types, run statuses): cached for 30 minutes
-- Storage size (filesystem walk): cached for 2 hours
-
-The dashboard endpoint will serve cached data when available, falling back to on-demand computation if the cache is empty.
+The results are cached for 60 minutes (`obs_run/dashboard.py`). The archive volume is the sum of the stored file sizes (`DataFile.file_size`), so no file system walk is needed. The dashboard endpoint serves the cached data and computes it on demand only if the cache is empty.
 
 ### Optional Scan Missing Files & Orphans/Hash-Check (Celery Beat)
 
@@ -976,15 +971,7 @@ Frontend behavior (Data Files tables):
   - Preview the departed-account check: `python manage.py deactivate_departed_ldap_users --dry-run`.
   - Logs: Gunicorn access log and app logs go to journald; the server keeps the journal for 7 days, as the privacy policy states. If the host changes, set `MaxRetentionSec=7day` in `/etc/systemd/journald.conf` (or a drop-in) again.
   
-  - Dashboard stats pre-computation (recommended for large archives):
-    
-    - Enable background refresh of dashboard statistics:
-      
-      ```
-      ENABLE_DASHBOARD_STATS_REFRESH=true
-      ```
-    
-    - This caches aggregated counts and storage size, significantly speeding up dashboard load times.
+  - Dashboard stats pre-computation: enabled by default (`ENABLE_DASHBOARD_STATS_REFRESH`); requires Celery Beat. It keeps the start page dashboard served from the cache.
 
 - Security:
   

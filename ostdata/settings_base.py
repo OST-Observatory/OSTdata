@@ -122,7 +122,7 @@ REST_FRAMEWORK = {
         'anon': '60/min',
         'user': '600/min',
         'plots': '30/min',
-        'stats': '12/min',
+        'stats': '60/min',  # dashboard stats on the start page (served from the cache)
         'jobs': '30/min',
         'login': '10/min',
         'password_change': '5/min',
@@ -246,7 +246,7 @@ if env.bool('ENABLE_DOWNLOAD_CLEANUP', default=False):
         'schedule': crontab(minute='15', hour='*/1'),
         'args': (),
     }
-if env.bool('ENABLE_DASHBOARD_STATS_REFRESH', default=False):
+if env.bool('ENABLE_DASHBOARD_STATS_REFRESH', default=True):
     # Pre-compute dashboard stats in background (default: every 30 min)
     CELERY_BEAT_SCHEDULE['refresh_dashboard_stats'] = {
         'task': 'obs_run.tasks.refresh_dashboard_stats',

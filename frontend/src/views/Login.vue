@@ -108,7 +108,7 @@ const handleLogin = async () => {
   
   try {
     await authStore.login(credentials)
-    const next = router.currentRoute.value.query.next || '/dashboard'
+    const next = router.currentRoute.value.query.next || '/'
     notify.success(`Welcome${authStore.username ? `, ${authStore.username}` : ''}`)
     router.push(next)
   } catch (err) {

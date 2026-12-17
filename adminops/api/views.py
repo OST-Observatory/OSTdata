@@ -219,6 +219,91 @@ def admin_watchdog_status(request):
     return Response(watchdog_status_get(include_errors=include_errors), status=200)
 
 
+_ATTENTION_CACHE_TTL = 5 * 60
+
+
+def _attention_datafile_count(params: dict) -> int:
+    """Files matching the admin data file filters (same filters as the presets of the data files page)."""
+    from django.http import QueryDict
+
+    from adminops.api.filters import AdminDataFileFilter
+
+    query = QueryDict(mutable=True)
+    for key, value in params.items():
+        query.setlist(key, value if isinstance(value, list) else [value])
+    return AdminDataFileFilter(query, queryset=DataFile.objects.all()).qs.count()
+
+
+# key, label, ACLs (any one grants the item), count function, link, severity
+_ATTENTION_ITEMS = (
+    ('exposure_review', 'Files with unknown exposure type', ('acl_datafiles_exposure_type_user',),
+     lambda: _attention_datafile_count({'effective_exposure_type': ['UK'], 'has_user_type': 'false'}),
+     {'path': '/datafiles', 'query': {'preset': 'exposure_review'}}, 'warning'),
+    ('disagreement', 'Header type differs from classifier', ('acl_datafiles_exposure_type_user',),
+     lambda: _attention_datafile_count({'exposure_disagreement': 'true'}),
+     {'path': '/datafiles', 'query': {'preset': 'disagreement'}}, 'warning'),
+    ('invalid_combination', 'Invalid exposure type / spectrograph combinations',
+     ('acl_datafiles_exposure_type_user', 'acl_datafiles_spectrograph'),
+     lambda: _attention_datafile_count({'invalid_combination': 'true'}),
+     {'path': '/datafiles', 'query': {'preset': 'invalid'}}, 'warning'),
+    ('spectrograph_suggestions', 'Open spectrograph suggestions', ('acl_datafiles_spectrograph',),
+     lambda: _attention_datafile_count({'has_spectrograph_suggestion': 'any'}),
+     {'path': '/datafiles', 'query': {'preset': 'spectrograph_suggestions'}}, 'warning'),
+    ('plate_solve_errors', 'Files with plate solving errors', ('acl_datafiles_plate_solve',),
+     lambda: DataFile.objects.exclude(plate_solve_error__isnull=True).exclude(plate_solve_error='').count(),
+     {'path': '/admin/plate-solving'}, 'error'),
+    ('reduction_errors', 'Observation runs with reduction errors', _DATAFILE_ADMIN_ACLS,
+     lambda: ObservationRun.objects.filter(reduction_status=ObservationRun.REDUCTION_FAILED).count(),
+     {'path': '/observation-runs', 'query': {'status': ObservationRun.REDUCTION_FAILED}}, 'error'),
+    ('file_issues', 'Files with integrity errors', ('acl_maintenance_reconcile',),
+     lambda: DataFile.objects.filter(file_issue_level='error').count(),
+     {'path': '/admin/maintenance'}, 'error'),
+)
+
+
+@extend_schema(summary='Open admin tasks for the dashboard (counts per task the user may work on)',
+    tags=['Admin'], responses=JSON_OBJECT_RESPONSE)
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def admin_dashboard_attention(request):
+    """
+    Counts of open review/maintenance tasks for the "Needs attention" panel on the start page.
+    Only items the user has an ACL for are returned; counts are cached for 5 minutes (not user-specific:
+    the admin data file list is not limited by run visibility either).
+    """
+    from django.core.cache import cache
+
+    items = []
+    for key, label, acls, count_fn, link, severity in _ATTENTION_ITEMS:
+        if not any(user_has_acl(request.user, acl) for acl in acls):
+            continue
+        cache_key = f'admin_attention:{key}'
+        try:
+            count = cache.get(cache_key)
+        except Exception:
+            count = None
+        if count is None:
+            try:
+                count = count_fn()
+            except Exception as e:
+                logger.exception('admin_dashboard_attention: counting %s failed: %s', key, e)
+                continue
+            try:
+                cache.set(cache_key, count, timeout=_ATTENTION_CACHE_TTL)
+            except Exception:
+                pass
+        items.append({'key': key, 'label': label, 'count': count, 'to': link, 'severity': severity})
+
+    if user_has_acl(request.user, 'acl_system_health_view'):
+        status = watchdog_status_get(include_errors=False)
+        if status.get('available'):
+            items.append({
+                'key': 'watcher_errors', 'label': 'File watcher errors', 'count': status.get('error_count') or 0,
+                'to': {'path': '/admin/health'}, 'severity': 'error',
+            })
+    return Response({'items': items}, status=200)
+
+
 @extend_schema(summary='Reset data directory watchdog error counter', tags=['Admin'],
     request=None, responses=JSON_OBJECT_RESPONSE)
 @api_view(['POST'])

@@ -126,15 +126,12 @@ async function fetchWithAuth(url, options = {}, retriedCsrf = false) {
 }
 
 export const api = {
-  // Dashboard Stats (aggregiert aus verschiedenen Endpunkten)
-  getDashboardStats: async () => {
-    const response = await fetchWithAuth('/runs/dashboard/stats/')
-    return response
-  },
+  // Public dashboard statistics on the start page (cached server-side, public data only)
+  getDashboardStats: () => fetchWithAuth('/runs/dashboard/stats/'),
+  // Open admin tasks the current user may work on ("Needs attention" panel)
+  getDashboardAttention: () => fetchWithAuth('/admin/dashboard/attention/'),
 
   // Observation Runs
-  // Recent runs: order by newest mid_observation_jd first
-  getRecentRuns: () => fetchWithAuth('/runs/runs/?limit=20&ordering=-mid_observation_jd'),
   getObservationRun: (id) => fetchWithAuth(`/runs/runs/${id}/`),
   getRunAuxObjects: (runId, { refresh = false } = {}) =>
     fetchWithAuth(`/runs/runs/${runId}/aux-objects/`, {
@@ -348,8 +345,6 @@ export const api = {
   getObjectSolarImageUrl: (id) => `${API_BASE_URL}/objects/${encodeURIComponent(id)}/solar-image/`,
   getObjectObservationRuns: (id) => fetchWithAuth(`/objects/${id}/observation_runs/`),
   getObjectDataFiles: (id) => fetchWithAuth(`/objects/${id}/datafiles/`),
-  // Use last_modified (supported server-side) instead of created_at
-  getRecentObjects: () => fetchWithAuth('/objects/?limit=10&ordering=-last_modified'),
   createObject: (data) => fetchWithAuth('/objects/', {
     method: 'POST',
     body: JSON.stringify(data)

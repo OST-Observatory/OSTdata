@@ -5,13 +5,13 @@ const routes = [
   {
     path: '/',
     name: 'Home',
-    component: () => import('../views/Home.vue')
+    component: () => import('../views/Home.vue'),
+    meta: { title: 'Home', description: 'Search the OST Data Archive by object name or coordinates and see key statistics and the latest observations.' }
   },
   {
+    // The dashboard is part of the start page; keep old links working
     path: '/dashboard',
-    name: 'dashboard',
-    component: () => import('@/views/Dashboard.vue'),
-    meta: { requiresAuth: false, title: 'Dashboard', description: 'Overview of recent activity, key statistics, and quick links in the OST Data Archive.' }
+    redirect: '/'
   },
   {
     path: '/objects',

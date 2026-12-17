@@ -1,17 +1,14 @@
 import logging
 import os
 import tempfile
-from datetime import datetime, timedelta
 from io import BytesIO
 from pathlib import Path
 
-import environ
 from astropy.io import fits
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Max, Q, Sum
 from django.http import Http404
-from django.utils.timezone import make_aware
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import viewsets
@@ -32,7 +29,6 @@ from obs_run.utils import (
     INSTRUMENT_ALIASES,
     INSTRUMENT_CATALOG,
     check_and_set_override,
-    count_history_created_since,
     get_override_field_name,
     normalize_alias,
 )
@@ -48,7 +44,6 @@ from utilities import (
     get_effective_exposure_type_filter,
 )
 
-from ..auxil import get_size_dir
 from ..plotting import (
     plot_observation_conditions,
     plot_sky_fov,
@@ -479,150 +474,13 @@ get_observing_conditions.throttle_scope = 'plots'
 @api_view(['GET'])
 def getDashboardStats(request):
     """
-    Get statistics for the dashboard including file counts, types and object statistics.
-    
-    Optimized version using aggregation queries (3 queries instead of ~25).
-    Cache times: 30 min for stats, 2 hours for storage size.
+    Statistics for the dashboard on the start page: totals, distributions, runs per month,
+    most observed objects and the latest runs. Public data only (one shared cache entry, see
+    obs_run/dashboard.py); usually served from the cache filled by the Celery task refresh_dashboard_stats.
     """
-    from django.core.cache import cache
-    
-    # Public-only aggregates for shared cache (no private inventory leakage)
-    cache_key = 'dashboard_stats_v4_public'
-    try:
-        cached = cache.get(cache_key)
-        if cached:
-            return Response(cached)
-    except Exception:
-        pass
-    
-    dtime_naive = datetime.now() - timedelta(days=7)
-    aware_datetime = make_aware(dtime_naive)
+    from obs_run.dashboard import get_public_dashboard_stats
 
-    public_files = DataFile.objects.filter(observation_run__is_public=True)
-    public_objects = Object.objects.filter(is_public=True)
-    public_runs = ObservationRun.objects.filter(is_public=True)
-    
-    # === FILES: Single aggregated query ===
-    # Annotate with effective_exposure_type for spectra counting
-    datafiles_annotated = annotate_effective_exposure_type(public_files)
-    file_stats = datafiles_annotated.aggregate(
-        total=Count('pk'),
-        # Exposure types (using effective exposure type)
-        bias=Count('pk', filter=get_effective_exposure_type_filter('BI', '')),
-        darks=Count('pk', filter=get_effective_exposure_type_filter('DA', '')),
-        flats=Count('pk', filter=get_effective_exposure_type_filter('FL', '')),
-        lights=Count('pk', filter=get_effective_exposure_type_filter('LI', '')),
-        waves=Count('pk', filter=get_effective_exposure_type_filter('WA', '')),
-        # Spectra: Light frames with spectrograph != 'N' (NONE)
-        spectra=Count('pk', filter=Q(annotated_effective_exposure_type='LI') & ~Q(spectrograph='N')),
-        # File types
-        fits=Count('pk', filter=Q(file_type='FITS')),
-        jpeg=Count('pk', filter=Q(file_type='JPG')),
-        cr2=Count('pk', filter=Q(file_type='CR2')),
-        tiff=Count('pk', filter=Q(file_type='TIFF')),
-        ser=Count('pk', filter=Q(file_type='SER')),
-    )
-    files_7d_count = count_history_created_since(
-        DataFile.history.filter(observation_run__is_public=True),
-        aware_datetime,
-    )
-    
-    # === OBJECTS: Single aggregated query ===
-    object_stats = public_objects.aggregate(
-        total=Count('pk'),
-        galaxies=Count('pk', filter=Q(object_type='GA')),
-        star_clusters=Count('pk', filter=Q(object_type='SC')),
-        nebulae=Count('pk', filter=Q(object_type='NE')),
-        stars=Count('pk', filter=Q(object_type='ST')),
-        solar_system=Count('pk', filter=Q(object_type='SO')),
-        other=Count('pk', filter=Q(object_type='OT')),
-        unknown=Count('pk', filter=Q(object_type='UK')),
-    )
-    objects_7d_count = count_history_created_since(
-        Object.history.filter(is_public=True),
-        aware_datetime,
-    )
-    
-    # === RUNS: Single aggregated query ===
-    run_stats = public_runs.aggregate(
-        total=Count('pk'),
-        partly_reduced=Count('pk', filter=Q(reduction_status='PR')),
-        fully_reduced=Count('pk', filter=Q(reduction_status='FR')),
-        reduction_error=Count('pk', filter=Q(reduction_status='ER')),
-        not_reduced=Count('pk', filter=Q(reduction_status='NE')),
-    )
-    runs_7d_count = count_history_created_since(
-        ObservationRun.history.filter(is_public=True),
-        aware_datetime,
-    )
-    
-    # === STORAGE SIZE: Cached separately (expensive filesystem operation) ===
-    storage_size = None
-    try:
-        storage_size = cache.get('dashboard_storage_size')
-    except Exception:
-        pass
-    
-    if storage_size is None:
-        env = environ.Env()
-        environ.Env.read_env()
-        data_path = env.str("DATA_DIRECTORY", default='/archive/ftp/')
-        try:
-            storage_size = get_size_dir(data_path) * pow(1000, -4)
-        except Exception:
-            storage_size = 0
-        # Cache storage size for 2 hours (expensive operation)
-        try:
-            cache.set('dashboard_storage_size', storage_size, timeout=7200)
-        except Exception:
-            pass
-    
-    # Build response
-    stats = {
-        'files': {
-            'total': file_stats['total'] or 0,
-            'total_last_week': files_7d_count,
-            'bias': file_stats['bias'] or 0,
-            'darks': file_stats['darks'] or 0,
-            'flats': file_stats['flats'] or 0,
-            'lights': file_stats['lights'] or 0,
-            'waves': file_stats['waves'] or 0,
-            'spectra': file_stats['spectra'] or 0,
-            'fits': file_stats['fits'] or 0,
-            'jpeg': file_stats['jpeg'] or 0,
-            'cr2': file_stats['cr2'] or 0,
-            'tiff': file_stats['tiff'] or 0,
-            'ser': file_stats['ser'] or 0,
-            'storage_size': storage_size,
-        },
-        'objects': {
-            'total': object_stats['total'] or 0,
-            'total_last_week': objects_7d_count,
-            'galaxies': object_stats['galaxies'] or 0,
-            'star_clusters': object_stats['star_clusters'] or 0,
-            'nebulae': object_stats['nebulae'] or 0,
-            'stars': object_stats['stars'] or 0,
-            'solar_system': object_stats['solar_system'] or 0,
-            'other': object_stats['other'] or 0,
-            'unknown': object_stats['unknown'] or 0,
-        },
-        'runs': {
-            'total': run_stats['total'] or 0,
-            'total_last_week': runs_7d_count,
-            'partly_reduced': run_stats['partly_reduced'] or 0,
-            'fully_reduced': run_stats['fully_reduced'] or 0,
-            'reduction_error': run_stats['reduction_error'] or 0,
-            'not_reduced': run_stats['not_reduced'] or 0,
-        }
-    }
-    
-    # Cache stats for 30 minutes
-    try:
-        cache.set(cache_key, stats, timeout=1800)
-    except Exception:
-        pass
-    
-    return Response(stats)
+    return Response(get_public_dashboard_stats())
 
 # Throttle dashboard stats modestly
 getDashboardStats.throttle_classes = [ScopedRateThrottle]

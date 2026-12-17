@@ -36,13 +36,9 @@
       <v-spacer></v-spacer>
       
       <nav v-if="!isMobile" class="primary-nav" aria-label="Primary">
-      <v-btn icon to="/" aria-label="Home" class="on-chrome nav-btn nav-gap" :class="{ 'nav-active': route.path === '/' }" :aria-current="route.path === '/' ? 'page' : undefined" @mouseenter="prefetchRoute('/dashboard')">
+      <v-btn icon to="/" aria-label="Home" class="on-chrome nav-btn nav-gap" :class="{ 'nav-active': route.path === '/' }" :aria-current="route.path === '/' ? 'page' : undefined" @mouseenter="prefetchRoute('/')">
         <v-icon>mdi-home</v-icon>
         <v-tooltip activator="parent" location="bottom">Home</v-tooltip>
-      </v-btn>
-      <v-btn icon to="/dashboard" aria-label="Open Dashboard" class="on-chrome nav-btn nav-gap" :class="{ 'nav-active': isActive('/dashboard')}" :aria-current="(isActive('/dashboard')) ? 'page' : undefined" @mouseenter="prefetchRoute('/dashboard')">
-        <v-icon>mdi-speedometer</v-icon>
-        <v-tooltip activator="parent" location="bottom">Dashboard</v-tooltip>
       </v-btn>
 
       <v-btn icon to="/observation-runs" aria-label="Open Observation runs" class="on-chrome nav-btn nav-gap" :class="{ 'nav-active': isActive('/observation-runs') }" :aria-current="isActive('/observation-runs') ? 'page' : undefined" @mouseenter="prefetchRoute('/observation-runs')">
@@ -116,7 +112,7 @@
           </v-btn>
         </template>
         <v-list class="nav-menu">
-          <v-list-item to="/dashboard" :aria-current="(isActive('/dashboard') || route.path === '/') ? 'page' : undefined"><v-list-item-title>Dashboard</v-list-item-title></v-list-item>
+          <v-list-item to="/" :aria-current="route.path === '/' ? 'page' : undefined"><v-list-item-title>Home</v-list-item-title></v-list-item>
           <v-list-item to="/observation-runs" :aria-current="isActive('/observation-runs') ? 'page' : undefined"><v-list-item-title>Observation runs</v-list-item-title></v-list-item>
           <v-list-item to="/objects" :aria-current="isActive('/objects') ? 'page' : undefined"><v-list-item-title>Objects</v-list-item-title></v-list-item>
           <v-list-item to="/tags" :aria-current="isActive('/tags') ? 'page' : undefined"><v-list-item-title>Tags</v-list-item-title></v-list-item>
@@ -261,8 +257,8 @@ const loginTarget = computed(() =>
 const documentTitle = computed(() => document?.title || 'OST Data Archive')
 const prefetchRoute = async (path: string) => {
   try {
-    if (path === '/dashboard') {
-      await import('../../views/Dashboard.vue')
+    if (path === '/') {
+      await import('../../views/Home.vue')
     } else if (path === '/objects') {
       await import('../../views/Objects.vue')
     } else if (path === '/observation-runs') {
@@ -386,8 +382,7 @@ const buildCrumbs = (): Crumb[] => {
   const items: Crumb[] = []
   // Simple mapping of known routes
   const nameMap: Record<string, string> = {
-    '/': 'Dashboard',
-    '/dashboard': 'Dashboard',
+    '/': 'Home',
     '/objects': 'Objects',
     '/observation-runs': 'Observation Runs',
     '/tags': 'Tags',

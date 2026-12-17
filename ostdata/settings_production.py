@@ -107,7 +107,7 @@ REST_FRAMEWORK = {
         'anon': '60/min',
         'user': '600/min',
         'plots': '30/min',
-        'stats': '12/min',
+        'stats': '60/min',  # dashboard stats on the start page (served from the cache)
         'jobs': '30/min',
         'login': '10/min',
         'password_change': '5/min',

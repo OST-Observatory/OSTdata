@@ -1,16 +1,12 @@
 <template>
   <v-container fluid class="home">
-    <v-row>
-      <v-col cols="12" class="mb-4">
-        <h1 class="text-h4 mb-2">Overwhelmingly Small Telescope Data Archive</h1>
-        <p class="text-body-1 mb-2">
-          Explore the plethora of observations made with the telescopes of the Overwhelmingly Small Telescope (OST) Observatory at the University of Potsdam. Search by object name, alias, or sky coordinates to quickly jump into details.
-        </p>
-      </v-col>
-    </v-row>
-
-    <v-row class="mb-4">
-      <v-col cols="12" md="12">
+    <!-- Search first: most visitors look for an object -->
+    <section class="home-hero mb-8" aria-labelledby="home-heading">
+      <h1 id="home-heading" class="text-h4 mb-2">Overwhelmingly Small Telescope Data Archive</h1>
+      <p class="text-body-1 text-medium-emphasis mb-4 home-intro">
+        Explore the observations made with the telescopes of the Overwhelmingly Small Telescope (OST) Observatory at the University of Potsdam. Search by object name, alias, or sky coordinates to quickly jump into details.
+      </p>
+      <form class="home-search" role="search" @submit.prevent="doSearch">
         <v-text-field
           v-model="query"
           class="home-search-field"
@@ -18,21 +14,23 @@
           density="comfortable"
           hide-details
           clearable
+          prepend-inner-icon="mdi-magnify"
+          bg-color="surface"
           :loading="searching"
-          label="Search by name or alias (e.g. M67, NGC 7000) or coordinates: RA hh:mm:ss, Dec ±dd:mm:ss, Radius (e.g. 60&quot;, 2&apos;, 0.1 deg)"
-          placeholder="Examples: M67 • M 31 • 10:45:03 +12:34:56 60&quot;"
-          @keyup.enter="doSearch"
+          label="Object name, alias or coordinates"
+          placeholder="e.g. M67 • NGC 7000 • 10:45:03 +12:34:56 60&quot;"
+          aria-describedby="home-search-help"
+          @click:clear="clearSearch"
         />
-      </v-col>
-    </v-row>
-
-    <v-row class="mb-2">
-      <v-col cols="12" class="d-flex justify-center">
-        <v-btn color="primary" variant="flat" :loading="searching" @click="doSearch" size="default">
+        <v-btn type="submit" color="primary" variant="flat" size="large" :loading="searching" class="home-search-btn">
           Search
         </v-btn>
-      </v-col>
-    </v-row>
+      </form>
+      <div id="home-search-help" class="d-flex flex-wrap align-center ga-2 mt-2 text-caption text-medium-emphasis">
+        <span>Coordinates: RA hh:mm:ss, Dec ±dd:mm:ss, optional radius (60", 2', 0.1 deg). Try:</span>
+        <v-chip v-for="ex in searchExamples" :key="ex" size="small" variant="outlined" @click="runExample(ex)">{{ ex }}</v-chip>
+      </div>
+    </section>
 
     <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ error }}</v-alert>
 
@@ -181,8 +179,10 @@
         <v-alert type="info" variant="tonal">No results. Try another name, alias, or coordinates.</v-alert>
       </v-col>
     </v-row>
+
+    <AttentionPanel class="mb-6" />
+    <PublicDashboard />
   </v-container>
-  
 </template>
 
 <script setup>
@@ -191,6 +191,8 @@ import { api } from '@/services/api'
 import { getStatusColor } from '@/utils/status'
 import { formatDateTime, jdToDate } from '@/utils/datetime'
 import TagChip from '@/components/ui/TagChip.vue'
+import AttentionPanel from '@/components/dashboard/AttentionPanel.vue'
+import PublicDashboard from '@/components/dashboard/PublicDashboard.vue'
 
 const query = ref('')
 const searching = ref(false)
@@ -246,6 +248,21 @@ const mergeRunsById = (...groups) => {
     }
   }
   return merged
+}
+
+const searchExamples = ['M67', 'NGC 7000', '08:51:23 +11:48:50 10\'']
+
+const runExample = (example) => {
+  query.value = example
+  doSearch()
+}
+
+const clearSearch = () => {
+  query.value = ''
+  hasSearched.value = false
+  objects.value = []
+  runs.value = []
+  error.value = ''
 }
 
 const doSearch = async () => {
@@ -438,8 +455,37 @@ function parseRadius(str) {
 .home {
   padding: 20px 0;
 }
+.home-intro {
+  max-width: 72ch;
+}
+/* Search area set off from the dashboard below: tinted panel in both themes */
+.home-hero {
+  padding: 28px 32px;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--v-theme-primary), 0.25);
+  background:
+    linear-gradient(rgba(var(--v-theme-primary), 0.08), rgba(var(--v-theme-primary), 0.08)),
+    rgb(var(--v-theme-surface));
+}
+.home-search {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.home-search-field {
+  flex: 1 1 auto;
+}
 .home-search-field :deep(input) {
   font-size: 1.1rem;
+}
+@media (max-width: 600px) {
+  .home-hero {
+    padding: 20px 16px;
+  }
+  .home-search {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 .cell-truncate {
