@@ -220,6 +220,9 @@ def extract_fits_header_info(header):
 
     data['image_filter'] = header_filter(header)
 
+    # Time and site source (OST header specification v1.1)
+    data.update(header_time_and_site_source(header))
+
     # Spectrograph (SPECTRO), only from OST_OCS files; None otherwise
     data['spectrograph_header'] = header_spectrograph(header)
 
@@ -229,6 +232,22 @@ def extract_fits_header_info(header):
 #   FILTER values that name no filter (e.g. MaxIm DL without filter wheel)
 #   (compared without spaces and '*', so '**LEER**' and '** LEER **' match 'leer')
 PLACEHOLDER_FILTER_NAMES = ('', '-', 'leer', 'none', 'uk', 'unknown')
+
+
+def header_time_and_site_source(header):
+    """TIMESRC, TIMSYER and SITESRC (OST header specification v1.1) as written; ''/None if missing or invalid."""
+    time_error = header.get('TIMSYER', None)
+    try:
+        time_error = float(time_error) if time_error is not None and not isinstance(time_error, bool) else None
+    except (TypeError, ValueError):
+        time_error = None
+    if time_error is not None and not (np.isfinite(time_error) and time_error >= 0):
+        time_error = None
+    return {
+        'time_source': str(header.get('TIMESRC', '') or '').strip()[:20],
+        'time_error': time_error,
+        'site_source': str(header.get('SITESRC', '') or '').strip()[:10],
+    }
 
 
 def header_filter(header):
@@ -544,6 +563,9 @@ def analyze_fits(datafile, save=True):
     datafile.binning_x = header_data.get('binning_x', 1)
     datafile.binning_y = header_data.get('binning_y', 1)
     datafile.image_filter = header_data.get('image_filter', '')
+    datafile.time_source = header_data.get('time_source', '')
+    datafile.time_error = header_data.get('time_error', None)
+    datafile.site_source = header_data.get('site_source', '')
     #   Derived field (save() keeps it in sync); set here so dry runs report it too
     datafile.filter_normalized = normalize_filter(datafile.image_filter)
 

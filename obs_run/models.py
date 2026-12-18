@@ -260,6 +260,13 @@ class DataFile(models.Model):
     hjd = models.FloatField(default=-1)
     obs_date = models.CharField(max_length=50, default='')
     exptime = models.FloatField(default=-1)
+    #   Time and site source (OST header specification v1.1, A41), as written; ''/None if missing.
+    #   TIMESRC: 'GNSS-TIMEBOX', 'GNSS-PPS', 'GNSS-NMEA', 'NTP', 'UNSYNC' (free text before v1.1)
+    time_source = models.CharField(max_length=20, default='', blank=True, db_index=True)
+    #   TIMSYER: estimated systematic error of DATE-OBS in s
+    time_error = models.FloatField(null=True, blank=True)
+    #   SITESRC: 'PROFILE' or 'GNSS' (mobile setups)
+    site_source = models.CharField(max_length=10, default='', blank=True)
 
     #   Camera parameters (for dark matching)
     ccd_temp = models.FloatField(default=-999)      # sensor temperature in °C

@@ -1,4 +1,5 @@
-"""Header keywords of OST_OCS files: Arc Frame / Dark Flat, SPECTRO, FILTER, canonical camera names."""
+"""Header keywords of OST_OCS files: Arc Frame / Dark Flat, SPECTRO, FILTER, canonical camera names,
+TIMESRC / TIMSYER / SITESRC (header specification v1.1)."""
 import tempfile
 from io import StringIO
 from pathlib import Path
@@ -54,6 +55,19 @@ class HeaderKeywordTest(TestCase):
                 self.assertEqual(extract_fits_header_info(header)['image_filter'], expected)
 
 
+    def test_time_and_site_source(self):
+        # Header specification v1.1 (A41): stored as written; missing or invalid -> ''/None, never guessed
+        info = extract_fits_header_info(_header(TIMESRC='GNSS-TIMEBOX', TIMSYER=0.0001, SITESRC='PROFILE'))
+        self.assertEqual((info['time_source'], info['time_error'], info['site_source']), ('GNSS-TIMEBOX', 0.0001, 'PROFILE'))
+        info = extract_fits_header_info(_header(TIMESRC='UNSYNC', HDRWARN='TIMESRC TIMSYER'))
+        self.assertEqual((info['time_source'], info['time_error'], info['site_source']), ('UNSYNC', None, ''))
+        info = extract_fits_header_info(_header())
+        self.assertEqual((info['time_source'], info['time_error'], info['site_source']), ('', None, ''))
+        for invalid in ('fast', -1.0, True):
+            with self.subTest(timsyer=invalid):
+                self.assertIsNone(extract_fits_header_info(_header(TIMSYER=invalid))['time_error'])
+
+
 class AnalyzeOstOcsFileTest(TestCase):
     def setUp(self):
         self.run = ObservationRun.objects.create(name='2026-10-22')
@@ -76,6 +90,13 @@ class AnalyzeOstOcsFileTest(TestCase):
         datafile = self._analyze(imagetyp='Arc Frame', spectrograph_header='U', image_filter='Clear')
         self.assertEqual((datafile.spectrograph, datafile.spectrograph_header), ('U', 'U'))
         self.assertEqual(datafile.image_filter, 'Clear')
+
+    def test_time_and_site_source_are_stored(self):
+        datafile = self._analyze(imagetyp='Light Frame', time_source='GNSS-NMEA', time_error=0.1, site_source='GNSS')
+        self.assertEqual((datafile.time_source, datafile.time_error, datafile.site_source), ('GNSS-NMEA', 0.1, 'GNSS'))
+        # Re-analysed file without the keywords (e.g. older header): fields are cleared, not kept from before
+        datafile = self._analyze(imagetyp='Light Frame')
+        self.assertEqual((datafile.time_source, datafile.time_error, datafile.site_source), ('', None, ''))
 
     def test_darks_carry_no_spectrograph(self):
         datafile = self._analyze(imagetyp='Dark Frame', spectrograph_header='B')
