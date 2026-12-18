@@ -1,3 +1,4 @@
+import logging
 from collections import OrderedDict
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -22,6 +23,8 @@ from .image_quality import QUALITY_FLAG_CHOICES
 if TYPE_CHECKING:
     from django.db.models.fields.related_descriptors import RelatedManager
     from django.db.models.manager import Manager
+
+logger = logging.getLogger(__name__)
 
 ############################################################################
 
@@ -438,9 +441,13 @@ class DataFile(models.Model):
         set_file_info(self)
 
     #   Get FITS header
-    def get_fits_header(self, hdu=0):
+    def get_fits_header(self, hdu=0, raise_errors=False):
         """
-            Get FITS Header
+            Get FITS Header ({} for files that are not FITS).
+
+            raise_errors: re-raise if the file cannot be read (missing, unreadable, broken) instead of
+            returning {}. Callers that store values from the header need this: an empty header must not
+            overwrite the stored values with defaults.
         """
         try:
             # Only attempt for FITS files
@@ -462,7 +469,9 @@ class DataFile(models.Model):
                         type(v) is not fits.card.Undefined):
                     h[k] = v
         except Exception as e:
-            print(e)
+            if raise_errors:
+                raise
+            logger.warning('FITS header of %s not readable: %s', self.datafile, e)
             h = {}
         return h
 

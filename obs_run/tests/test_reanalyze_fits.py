@@ -1,4 +1,5 @@
-"""Header re-analysis: linked targets, saves only on change, honest dry run of reanalyze_fits."""
+"""Header re-analysis: linked targets, saves only on change, honest dry run of reanalyze_fits,
+unreadable files keep their stored values."""
 from contextlib import contextmanager
 from io import StringIO
 from unittest.mock import patch
@@ -7,7 +8,7 @@ from django.core.management import call_command
 from django.test import TestCase
 
 from objects.models import Object
-from obs_run.analyze_fits_header import analyze_fits
+from obs_run.analyze_fits_header import FitsHeaderUnreadable, analyze_fits
 from obs_run.models import DataFile, ObservationRun
 
 HEADER = {'objectname': 'M31_field', 'naxis1': 100, 'naxis2': 100, 'exptime': 60.0}
@@ -69,3 +70,49 @@ class ReanalyzeFitsCommandTest(TestCase):
         self.assertIn('Header analysis: 1 files would change, 0 unchanged', output)
         self.assertIn('  exptime: 1', output)
         self.assertEqual(DataFile.objects.get(pk=datafile.pk).exptime, -1)
+
+
+class UnreadableFileTest(TestCase):
+    """A missing or unreadable file (e.g. storage not mounted) must not reset the stored header values."""
+
+    STORED = {
+        'exposure_type': 'LI', 'instrument': 'QHY268M', 'telescope': 'CDK20', 'exptime': 120.0,
+        'hjd': 2461000.5, 'obs_date': '2026-12-17T20:00:00', 'image_filter': 'V',
+        'time_source': 'GNSS-TIMEBOX', 'naxis1': 6280, 'naxis2': 4210,
+    }
+
+    def setUp(self):
+        self.run = ObservationRun.objects.create(name='2026-12-17')
+        self.datafile = DataFile.objects.create(
+            observation_run=self.run, datafile='/nonexistent/2026-12-17/light/m31.fits', file_type='FITS', **self.STORED,
+        )
+
+    def assert_unchanged(self):
+        stored = DataFile.objects.filter(pk=self.datafile.pk).values(*self.STORED).get()
+        self.assertEqual(stored, self.STORED)
+        self.assertEqual(self.datafile.history.count(), 1)  # only the creation
+
+    def test_analyze_fits_raises_and_changes_nothing(self):
+        with self.assertRaises(FitsHeaderUnreadable):
+            analyze_fits(self.datafile)
+        self.assertEqual(self.datafile.instrument, 'QHY268M')  # instance untouched as well
+        self.assert_unchanged()
+
+    def test_set_info_keeps_the_values_and_warns(self):
+        with self.assertLogs('obs_run.analyze_files', level='WARNING') as logs:
+            self.datafile.set_info()
+        self.assertIn('m31.fits', logs.output[0])
+        self.assert_unchanged()
+
+    def test_header_for_display_is_still_empty_with_a_warning(self):
+        with self.assertLogs('obs_run.models', level='WARNING'):
+            self.assertEqual(self.datafile.get_fits_header(), {})
+        with self.assertRaises(OSError):
+            self.datafile.get_fits_header(raise_errors=True)
+
+    def test_reanalyze_counts_the_file_as_error(self):
+        out = StringIO()
+        with self.assertLogs('obs_run', level='ERROR'):
+            call_command('reanalyze_fits', '--skip-evaluation', stdout=out)
+        self.assert_unchanged()
+

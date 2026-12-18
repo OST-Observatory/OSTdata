@@ -1,5 +1,9 @@
-from .analyze_fits_header import analyze_fits
+import logging
+
+from .analyze_fits_header import FitsHeaderUnreadable, analyze_fits
 from .analyze_image_and_video_header import analyze_image, analyze_ser, analyze_video
+
+logger = logging.getLogger(__name__)
 
 ############################################################################
 
@@ -21,8 +25,11 @@ def set_file_info(datafile):
     file_type = datafile.file_type
 
     if file_type == 'FITS':
-        #   Analyze FITS
-        analyze_fits(datafile)
+        #   Analyze FITS; not readable: keep the stored values (e.g. storage not mounted)
+        try:
+            analyze_fits(datafile)
+        except FitsHeaderUnreadable as e:
+            logger.warning('FITS header not readable, stored values kept: %s', e)
 
     elif file_type in ['JPG', 'CR2', 'TIFF']:
         #   Analyze image files

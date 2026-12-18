@@ -139,6 +139,9 @@ class ExposureTypeUserSpectrographTest(APITestCase):
         self.assertEqual(self.datafile.spectrograph, 'B')
 
     def test_light_label_keeps_spectrograph(self):
-        self._patch({'exposure_type_user': 'LI'})
+        # Setting Light re-reads the header; the file does not exist here, so the stored values stay
+        with self.assertLogs('obs_run.analyze_files', level='WARNING'):
+            self._patch({'exposure_type_user': 'LI'})
         self.datafile.refresh_from_db()
         self.assertEqual(self.datafile.spectrograph, 'B')
+        self.assertEqual(self.datafile.instrument, 'QHY268M')

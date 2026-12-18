@@ -505,6 +505,10 @@ def fits_instrument(header_data):
 FITS_GENERIC_INSTRUMENT_MARKERS = ('unknown', 'uk', 'qhyccd-cameras-capture', 'asi camera (1)')
 
 
+class FitsHeaderUnreadable(Exception):
+    """The FITS file could not be read; nothing was changed."""
+
+
 def analyze_fits(datafile, save=True):
     """
         Extract HEADER information from the FITS files
@@ -522,9 +526,18 @@ def analyze_fits(datafile, save=True):
         -------
         dict
             {field: (stored value, new value)} for every field that changes
+
+        Raises
+        ------
+        FitsHeaderUnreadable
+            The file could not be read; the instance and the database are unchanged
     """
-    #   Get Header
-    header = datafile.get_fits_header()
+    #   Get Header. Not readable (missing file, unmounted storage, broken file): change nothing, the
+    #   defaults of an empty header would overwrite the stored values
+    try:
+        header = datafile.get_fits_header(raise_errors=True)
+    except Exception as e:
+        raise FitsHeaderUnreadable(f'{datafile.datafile}: {e}') from e
 
     #   Extract info from Header
     header_data = extract_fits_header_info(header)
