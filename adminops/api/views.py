@@ -658,7 +658,7 @@ def admin_list_override_flags(request):
                 override_filters |= Q(**{override_field_name: True})
         
         # Get instances with any override flags
-        instances = model_class.objects.filter(override_filters).select_related()[:100]  # Limit to 100 for performance
+        instances = model_class.objects.filter(override_filters)[:100]  # Limit to 100 for performance
         
         items = []
         for instance in instances:
