@@ -1,18 +1,18 @@
 # Django / API
-Django==6.0.11
+Django==6.1.4
 djangorestframework==3.18.3
 django-filter==25.2
 django-environ==0.13.0
-django-simple-history==3.11.0
+django-simple-history==3.13.0
 django-cors-headers==4.9.0
 django-celery-results==2.6.0
 drf-spectacular==0.29.0
-django-auth-ldap==5.3.0
+django-auth-ldap==5.4.0
 python-ldap==3.4.8
 
 # Task queue / cache
-celery==5.6.3
-redis==8.0.1
+celery==5.7.0
+redis==8.2.1
 
 # Database / deployment
 psycopg2-binary==2.9.13
@@ -23,11 +23,11 @@ astropy==7.2.4
 astroplan==0.10.1
 astroquery==0.4.12
 skyfield==1.55
-bokeh==3.9.2
-matplotlib==3.10.9
-numpy==2.4.6
-scipy==1.17.1
-pandas==3.0.6
+bokeh==3.10.2
+matplotlib==3.11.2
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
 pytz==2026.6
 requests==2.34.2
 
@@ -52,7 +52,7 @@ setuptools==84.2.1
 tornado==6.6.2
 # pyasn1: CVE-2026-119194 / 119195 / 119196 / 119197 (fixed in 0.6.5). Via python-ldap / pyasn1-modules.
 pyasn1==0.6.5
-keras==3.15.1
+keras==3.16.0
 sqlparse==0.6.1
 # soupsieve: CVE-2026-85999 / CVE-2026-86000 (ReDoS in CSS selector parser, fixed in 2.9);
 # CVE-2026-126190 / 126191 / 126192 / 126193 (all fixed in 4.0.0; needs Python >= 3.11.5).
