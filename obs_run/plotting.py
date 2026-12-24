@@ -1018,7 +1018,7 @@ def plot_sky_fov_with_constellations(ra_center_deg, dec_center_deg, fov_x_deg, f
                 from bokeh.models import LabelSet
                 labelset = LabelSet(x='ra', y='dec', text='name', text_color="#8888ff",
                                     text_font_size='9pt', x_offset=4, y_offset=4, source=source,
-                                    background_fill_color=None, render_mode='css')
+                                    background_fill_color=None)
                 fig.add_layout(labelset)
         except Exception:
             pass
