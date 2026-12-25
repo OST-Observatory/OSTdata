@@ -732,6 +732,16 @@ def time_distribution_model(model, yaxis_label, months=None, queryset=None):
 ############################################################################
 
 
+def _unwrap_ra(ra_deg, ra_center_deg):
+    """Map RA (any convention, e.g. 0..360 or -180..180) into [center - 180, center + 180).
+
+    Keeps a sky window continuous across RA = 0/360, so box filters and plotting work for fields
+    around RA 0 and for catalogues that store RA > 180 as negative longitudes (GeoJSON).
+    Works on floats and on numpy arrays / pandas Series.
+    """
+    return ra_center_deg + (ra_deg - ra_center_deg + 180.0) % 360.0 - 180.0
+
+
 def plot_sky_fov(ra_center_deg, dec_center_deg, fov_x_deg, fov_y_deg, scale=8.0, rotation_deg=0.0):
     """
     Bokeh plot of stars in a sky region around (ra, dec) with camera FOV overlay.
@@ -764,9 +774,11 @@ def plot_sky_fov(ra_center_deg, dec_center_deg, fov_x_deg, fov_y_deg, scale=8.0,
     with load.open(hipparcos.URL) as f:
         stars_df = hipparcos.load_dataframe(f)
 
-    # Rough box filter (deg). Ignoring RA wrap for simplicity.
-    stars = stars_df[(stars_df['ra_degrees'] >= ra_min) & (stars_df['ra_degrees'] <= ra_max) &
-                     (stars_df['dec_degrees'] >= dec_min) & (stars_df['dec_degrees'] <= dec_max)]
+    # Rough box filter (deg), on RA unwrapped around the centre so windows across RA 0/360 work
+    stars_ra = _unwrap_ra(stars_df['ra_degrees'], ra_center_deg)
+    in_box = ((stars_ra >= ra_min) & (stars_ra <= ra_max) &
+              (stars_df['dec_degrees'] >= dec_min) & (stars_df['dec_degrees'] <= dec_max))
+    stars = stars_df[in_box].assign(ra_plot=stars_ra[in_box])
 
     # Map magnitude to marker size (smaller is dimmer)
     mag = stars['magnitude']
@@ -782,7 +794,7 @@ def plot_sky_fov(ra_center_deg, dec_center_deg, fov_x_deg, fov_y_deg, scale=8.0,
     )
 
     # Scatter stars
-    fig.scatter(x=stars['ra_degrees'], y=stars['dec_degrees'], size=size, color='white', line_color=None, fill_alpha=0.9, marker="circle")
+    fig.scatter(x=stars['ra_plot'], y=stars['dec_degrees'], size=size, color='white', line_color=None, fill_alpha=0.9, marker="circle")
     fig.background_fill_color = "#000014"
     fig.border_fill_color = "#000014"
     fig.outline_line_color = "#333"
@@ -815,6 +827,10 @@ def plot_sky_fov(ra_center_deg, dec_center_deg, fov_x_deg, fov_y_deg, scale=8.0,
     fig.x_range.end = ra_max
     fig.y_range.start = dec_min
     fig.y_range.end = dec_max
+    if ra_min < 0.0 or ra_max > 360.0:
+        # Window crosses RA 0/360: label ticks with the real RA instead of e.g. -5 or 362
+        fig.xaxis.formatter = mpl.CustomJSTickFormatter(
+            code="const v = ((tick % 360) + 360) % 360; return String(Math.round(v * 100) / 100);")
 
     # Mirror axes top/right without labels
     try:
@@ -868,9 +884,10 @@ def _try_load_constellation_lines():
             labels = data.get('labels', [])
             return segments, labels
 
-        # 2) GeoJSON (lines), optional GeoJSON (labels)
+        # 2) GeoJSON (lines), optional GeoJSON (labels). Longitudes are RA in -180..180 (d3-celestial
+        #    convention); callers unwrap them around the plot centre via _unwrap_ra.
         geojson_lines = base / 'data' / 'constellations_lines.geojson'
-        geojson_labels = base / 'data' / 'constellations_labels.geojson'
+        geojson_labels = base / 'data' / 'constellations_names.geojson'
         segments: list[list[float]] = []
         labels: list[list[object]] = []
 
@@ -992,13 +1009,18 @@ def plot_sky_fov_with_constellations(ra_center_deg, dec_center_deg, fov_x_deg, f
     dec_min = dec_center_deg - half_h
     dec_max = dec_center_deg + half_h
 
-    # Filter and plot line segments within box (naive RA wrap handling)
+    # Filter and plot line segments within box; RA unwrapped around the centre (see _unwrap_ra)
     xs = []
     ys = []
     for s in segments:
         try:
             ra1, dc1, ra2, dc2 = map(float, s)
         except Exception:
+            continue
+        ra1 = _unwrap_ra(ra1, ra_center_deg)
+        ra2 = _unwrap_ra(ra2, ra_center_deg)
+        if abs(ra1 - ra2) > 180.0:
+            # Segment crosses the seam opposite the centre: it lies on the far side of the sky
             continue
         if (ra_min <= ra1 <= ra_max and dec_min <= dc1 <= dec_max) or (ra_min <= ra2 <= ra_max and dec_min <= dc2 <= dec_max):
             xs.append([ra1, ra2])
@@ -1010,8 +1032,9 @@ def plot_sky_fov_with_constellations(ra_center_deg, dec_center_deg, fov_x_deg, f
     if labels and scale >= 10:
         try:
             import pandas as pd
-            lbl_filtered = [[float(ra), float(dc), str(name)] for (ra, dc, name) in labels
-                            if (ra_min <= float(ra) <= ra_max and dec_min <= float(dc) <= dec_max)]
+            lbl_unwrapped = [(_unwrap_ra(float(ra), ra_center_deg), float(dc), str(name)) for (ra, dc, name) in labels]
+            lbl_filtered = [[ra, dc, name] for (ra, dc, name) in lbl_unwrapped
+                            if (ra_min <= ra <= ra_max and dec_min <= dc <= dec_max)]
             if lbl_filtered:
                 df = pd.DataFrame(lbl_filtered, columns=['ra', 'dec', 'name'])
                 source = ColumnDataSource(df)
