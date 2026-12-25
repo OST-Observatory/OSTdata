@@ -3,7 +3,7 @@
     <v-card>
       <v-card-title>{{ bulk ? `Edit Classification (${items.length} files)` : 'Edit Classification' }}</v-card-title>
       <v-card-text>
-        <div v-if="!bulk && single" class="text-body-2 mb-4">
+        <div v-if="!bulk && single" class="text-body-medium mb-4">
           <div class="text-medium-emphasis mb-1">{{ single.file_name }}</div>
           <div class="d-flex flex-wrap align-center" style="gap: 6px">
             <span class="text-medium-emphasis">Header</span>

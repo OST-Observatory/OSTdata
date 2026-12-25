@@ -2,8 +2,8 @@
   <div class="empty-state d-flex align-center">
     <v-icon :size="24" class="mr-2" color="primary">{{ icon }}</v-icon>
     <div>
-      <div class="text-body-2">{{ text }}</div>
-      <div v-if="subtext" class="text-caption text-secondary">{{ subtext }}</div>
+      <div class="text-body-medium">{{ text }}</div>
+      <div v-if="subtext" class="text-body-small text-secondary">{{ subtext }}</div>
       <div v-if="$slots.actions" class="mt-2">
         <slot name="actions"></slot>
       </div>

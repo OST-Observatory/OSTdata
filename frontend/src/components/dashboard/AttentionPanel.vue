@@ -1,7 +1,7 @@
 <template>
   <!-- Open review/maintenance tasks; only for users with admin ACLs, each item only with its ACL -->
   <v-card v-if="visible" class="attention-panel" variant="outlined">
-    <v-card-title class="d-flex align-center ga-2 text-subtitle-1 font-weight-medium">
+    <v-card-title class="d-flex align-center ga-2 text-body-large font-weight-medium">
       <v-icon icon="mdi-clipboard-check-outline" size="20" aria-hidden="true" />
       Needs attention
       <v-spacer />
@@ -27,7 +27,7 @@
             <span class="attention-label">{{ item.label }}</span>
           </router-link>
         </div>
-        <div v-if="clear.length" class="d-flex align-center ga-2 text-body-2 text-medium-emphasis" :class="{ 'mt-3': open.length }">
+        <div v-if="clear.length" class="d-flex align-center ga-2 text-body-medium text-medium-emphasis" :class="{ 'mt-3': open.length }">
           <v-icon icon="mdi-check-circle" color="success" size="18" aria-label="OK" />
           <span v-if="!open.length">Nothing needs attention right now.</span>
           <span v-else>All clear: {{ clear.map(i => i.label.toLowerCase()).join(', ') }}.</span>

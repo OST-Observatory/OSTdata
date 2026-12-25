@@ -9,7 +9,7 @@
         :class="{ 'bar-row-link': !!item.to }"
         :aria-label="`${item.label}: ${formatValue(item.value)}`"
       >
-        <span class="bar-label text-body-2" :title="item.label">{{ item.label }}</span>
+        <span class="bar-label text-body-medium" :title="item.label">{{ item.label }}</span>
         <span class="bar-track" aria-hidden="true">
           <span
             v-if="item.value > 0"
@@ -17,7 +17,7 @@
             :style="{ width: `max(4px, ${(item.value / max) * 100}%)`, backgroundColor: colors.bar.value }"
           />
         </span>
-        <span class="bar-value text-body-2">{{ formatValue(item.value) }}</span>
+        <span class="bar-value text-body-medium">{{ formatValue(item.value) }}</span>
       </component>
     </li>
   </ul>

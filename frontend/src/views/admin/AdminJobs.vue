@@ -1,7 +1,7 @@
 <template>
   <v-container fluid class="py-4">
     <div class="d-flex align-center justify-space-between mb-4">
-      <h1 class="text-h5">Admin · Download Jobs</h1>
+      <h1 class="text-headline-small">Admin · Download Jobs</h1>
       <div class="d-flex align-center" style="gap: 8px">
         <v-switch
           v-model="autoRefresh"
@@ -71,7 +71,7 @@
 
     <v-card class="mb-3">
       <v-card-text class="d-flex align-center justify-space-between" style="gap: 8px">
-        <div class="text-body-2">
+        <div class="text-body-medium">
           {{ selectedCount }} selected
         </div>
         <div class="d-flex align-center" style="gap: 8px">
@@ -167,9 +167,9 @@
               color="primary"
               style="flex: 1"
             />
-            <span class="text-caption" style="width: 42px; text-align: right">{{ progressPercent(item) }}%</span>
+            <span class="text-body-small" style="width: 42px; text-align: right">{{ progressPercent(item) }}%</span>
           </div>
-          <div class="text-caption text-medium-emphasis mt-1">
+          <div class="text-body-small text-medium-emphasis mt-1">
             {{ humanBytes(item.bytes_done) }} / {{ humanBytes(item.bytes_total) }}
           </div>
         </template>
@@ -242,17 +242,17 @@
     <!-- Details dialog -->
     <v-dialog v-model="detailsOpen" max-width="700">
       <v-card>
-        <v-card-title class="text-h6">Job #{{ details?.id }}</v-card-title>
+        <v-card-title class="text-title-large">Job #{{ details?.id }}</v-card-title>
         <v-card-text>
-          <v-row dense>
+          <v-row density="compact">
             <v-col cols="12" sm="6">
-              <div class="text-caption text-medium-emphasis mb-1">Status</div>
+              <div class="text-body-small text-medium-emphasis mb-1">Status</div>
               <v-chip :color="statusColor(details?.status)" size="small" variant="flat">
                 {{ details?.status }}
               </v-chip>
             </v-col>
             <v-col cols="12" sm="6">
-              <div class="text-caption text-medium-emphasis mb-1">Progress</div>
+              <div class="text-body-small text-medium-emphasis mb-1">Progress</div>
               <div class="d-flex align-center" style="gap: 8px">
                 <v-progress-linear
                   :model-value="progressPercent(details)"
@@ -261,38 +261,38 @@
                   color="primary"
                   style="flex: 1"
                 />
-                <span class="text-caption">{{ progressPercent(details) }}%</span>
+                <span class="text-body-small">{{ progressPercent(details) }}%</span>
               </div>
-              <div class="text-caption text-medium-emphasis mt-1">
+              <div class="text-body-small text-medium-emphasis mt-1">
                 {{ humanBytes(details?.bytes_done) }} / {{ humanBytes(details?.bytes_total) }}
               </div>
             </v-col>
             <v-col cols="12" sm="6">
-              <div class="text-caption text-medium-emphasis mb-1">Run ID</div>
+              <div class="text-body-small text-medium-emphasis mb-1">Run ID</div>
               <div>{{ details?.run ?? '—' }}</div>
             </v-col>
             <v-col cols="12" sm="6">
-              <div class="text-caption text-medium-emphasis mb-1">User ID</div>
+              <div class="text-body-small text-medium-emphasis mb-1">User ID</div>
               <div>{{ details?.user ?? '—' }}</div>
             </v-col>
             <v-col cols="12" sm="6">
-              <div class="text-caption text-medium-emphasis mb-1">Created</div>
+              <div class="text-body-small text-medium-emphasis mb-1">Created</div>
               <div>{{ formatDateTime(details?.created_at) }}</div>
             </v-col>
             <v-col cols="12" sm="6">
-              <div class="text-caption text-medium-emphasis mb-1">Started</div>
+              <div class="text-body-small text-medium-emphasis mb-1">Started</div>
               <div>{{ formatDateTime(details?.started_at) || '—' }}</div>
             </v-col>
             <v-col cols="12" sm="6">
-              <div class="text-caption text-medium-emphasis mb-1">Finished</div>
+              <div class="text-body-small text-medium-emphasis mb-1">Finished</div>
               <div>{{ formatDateTime(details?.finished_at) || '—' }}</div>
             </v-col>
             <v-col cols="12" sm="6">
-              <div class="text-caption text-medium-emphasis mb-1">Expires</div>
+              <div class="text-body-small text-medium-emphasis mb-1">Expires</div>
               <div>{{ formatDateTime(details?.expires_at) || '—' }}</div>
             </v-col>
             <v-col cols="12">
-              <div class="text-caption text-medium-emphasis mb-1">Error</div>
+              <div class="text-body-small text-medium-emphasis mb-1">Error</div>
               <v-alert v-if="details?.error" type="error" variant="tonal" density="comfortable">
                 <pre class="mb-0" style="white-space: pre-wrap">{{ details.error }}</pre>
               </v-alert>
@@ -309,7 +309,7 @@
     <!-- Extend expiry dialog -->
     <v-dialog v-model="extendDialog" max-width="420">
       <v-card>
-        <v-card-title class="text-h6">Extend expiry</v-card-title>
+        <v-card-title class="text-title-large">Extend expiry</v-card-title>
         <v-card-text>
           <div class="mb-2">Extend expiry of {{ selectedCount }} job(s) by:</div>
           <v-text-field

@@ -10,8 +10,6 @@ import '@/styles/forms.css'
 
 // Vuetify
 import { createVuetify, type ThemeDefinition } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 import { ITEMS_PER_PAGE_OPTIONS } from '@/utils/pagination'
 
 /*
@@ -203,8 +201,6 @@ const darkTheme: ThemeDefinition = {
 }
 
 export default createVuetify({
-  components,
-  directives,
   theme: {
     defaultTheme: 'ostdata',
     themes: {
@@ -217,14 +213,14 @@ export default createVuetify({
       ripple: false,
     },
     VAppBar: {
-      elevation: 2,
+      elevation: 1,
       border: '1px solid rgba(21, 132, 203, 0.1)',
     },
     VIcon: {
       size: 22,
     },
     VCard: {
-      elevation: 2,
+      elevation: 1,
       border: true,
       rounded: 'md',
       class: 'mb-4',

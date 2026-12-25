@@ -21,10 +21,10 @@
           <v-switch v-model="showGrid" label="Coordinate grid" color="primary" density="compact" hide-details inset />
           <v-switch v-model="showObjects" label="SIMBAD objects" color="primary" density="compact" hide-details inset />
           <div class="sky-mag">
-            <div class="text-caption">Stars brighter than V = {{ magLimit }}</div>
+            <div class="text-body-small">Stars brighter than V = {{ magLimit }}</div>
             <v-slider v-model="magLimit" :min="4" :max="18" :step="0.5" density="compact" hide-details :disabled="!showObjects" />
           </div>
-          <span class="text-caption text-medium-emphasis">{{ visibleObjects.length }} of {{ objects.length }} objects shown</span>
+          <span class="text-body-small text-medium-emphasis">{{ visibleObjects.length }} of {{ objects.length }} objects shown</span>
         </div>
         <v-alert v-if="error" type="warning" variant="tonal" class="mb-2">{{ error }}</v-alert>
         <div class="sky-view-wrapper">
@@ -33,7 +33,7 @@
             <v-progress-circular indeterminate color="primary" />
           </div>
         </div>
-        <p class="text-caption text-medium-emphasis mt-2 mb-0">
+        <p class="text-body-small text-medium-emphasis mt-2 mb-0">
           Objects from the SIMBAD lookup cached for the run<template v-if="auxStatus && auxStatus !== 'done'">
           (lookup {{ auxStatus }})</template>; galaxies, nebulae and clusters are shown regardless of brightness.
           The sky survey needs the CDS servers; image, grid and objects work without them.

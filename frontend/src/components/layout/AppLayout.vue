@@ -5,11 +5,11 @@
       app
       class="app-bar"
       color="chrome"
-      elevation="2"
+      elevation="1"
       fixed
       height="64"
     >
-      <v-app-bar-title class="text-h6 font-weight-bold on-chrome app-title-fixed">
+      <v-app-bar-title class="text-title-large font-weight-bold on-chrome app-title-fixed">
         <router-link to="/" class="text-decoration-none on-chrome" style="color: inherit;">
           OST Data Archive
         </router-link>
@@ -173,9 +173,9 @@
     </v-main>
 
     <v-footer class="footer" :class="{ 'footer-visible': isFooterVisible }">
-      <v-row justify="center" no-gutters>
+      <v-row class="justify-center" no-gutters>
         <v-col class="text-center" cols="12">
-          <div class="text-caption footer-text">
+          <div class="text-body-small footer-text">
             <span class="me-2">contact: ost-observatory (at) astro.physik.uni-potsdam.de</span>
             <span class="mx-2">•</span>
             <a href="https://github.com/OST-Observatory/ostdata" target="_blank" rel="noopener noreferrer" class="footer-link">

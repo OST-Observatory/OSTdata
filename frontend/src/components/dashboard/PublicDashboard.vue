@@ -1,8 +1,8 @@
 <template>
   <section class="public-dashboard" aria-labelledby="dashboard-heading">
     <div class="d-flex align-baseline flex-wrap ga-2 mb-3">
-      <h2 id="dashboard-heading" class="text-h6">The archive at a glance</h2>
-      <span v-if="stats?.generated_at" class="text-caption text-medium-emphasis">
+      <h2 id="dashboard-heading" class="text-title-large">The archive at a glance</h2>
+      <span v-if="stats?.generated_at" class="text-body-small text-medium-emphasis">
         Updated {{ formatDateTime(stats.generated_at, { dateStyle: 'medium', timeStyle: 'short' }) }}
       </span>
     </div>
@@ -15,7 +15,7 @@
     </v-alert>
 
     <!-- Key figures -->
-    <v-row dense class="mb-2">
+    <v-row density="compact" class="mb-2">
       <v-col v-for="tile in tiles" :key="tile.label" cols="12" sm="6" lg="3">
         <v-skeleton-loader v-if="loading" type="article" class="h-100" />
         <StatTile v-else-if="stats" v-bind="tile" />
@@ -25,7 +25,7 @@
     <!-- Observing activity -->
     <v-card variant="outlined" class="mb-4">
       <v-card-item>
-        <v-card-title class="text-subtitle-1 font-weight-medium">Observing activity</v-card-title>
+        <v-card-title class="text-body-large font-weight-medium">Observing activity</v-card-title>
         <v-card-subtitle>Observation runs per month (by mid-observation date)</v-card-subtitle>
         <template #append>
           <v-btn-toggle v-model="activityView" density="compact" variant="outlined" divided mandatory>
@@ -37,7 +37,7 @@
       <v-card-text>
         <v-skeleton-loader v-if="loading" type="image" />
         <template v-else-if="monthly.length">
-          <p class="text-body-2 text-medium-emphasis mb-3">
+          <p class="text-body-medium text-medium-emphasis mb-3">
             {{ formatInteger(activitySummary.total) }} runs since {{ formatMonth(monthly[0].month) }}<template v-if="activitySummary.busiest">;
               busiest month: {{ formatMonth(activitySummary.busiest.month) }} ({{ formatInteger(activitySummary.busiest.count) }})</template>.
             <template v-if="activitySummary.last12 !== null">{{ formatInteger(activitySummary.last12) }} in the last 12 months.</template>
@@ -67,7 +67,7 @@
             </v-table>
           </div>
         </template>
-        <div v-else-if="stats" class="text-body-2 text-medium-emphasis">No dated observation runs yet.</div>
+        <div v-else-if="stats" class="text-body-medium text-medium-emphasis">No dated observation runs yet.</div>
       </v-card-text>
     </v-card>
 
@@ -76,7 +76,7 @@
       <v-col cols="12" lg="7">
         <v-card variant="outlined" class="h-100">
           <v-card-item>
-            <v-card-title class="text-subtitle-1 font-weight-medium">Latest observations</v-card-title>
+            <v-card-title class="text-body-large font-weight-medium">Latest observations</v-card-title>
             <template #append>
               <v-btn variant="text" size="small" :to="{ path: '/observation-runs' }" append-icon="mdi-chevron-right">All runs</v-btn>
             </template>
@@ -85,7 +85,7 @@
             <v-skeleton-loader v-if="loading" type="list-item-two-line@4" />
             <ul v-else-if="stats?.latest_runs?.length" class="latest-runs">
               <li v-for="run in stats.latest_runs" :key="run.pk" class="latest-run">
-                <div class="latest-run-date text-body-2 text-medium-emphasis">
+                <div class="latest-run-date text-body-medium text-medium-emphasis">
                   {{ formatDateTime(jdToDate(run.mid_observation_jd), { dateStyle: 'medium' }) }}
                 </div>
                 <div class="latest-run-main">
@@ -99,10 +99,10 @@
                       variant="outlined"
                       color="primary"
                     >{{ t.name }}</v-chip>
-                    <span v-if="run.targets.length > 4" class="text-caption text-medium-emphasis">+{{ run.targets.length - 4 }} more</span>
+                    <span v-if="run.targets.length > 4" class="text-body-small text-medium-emphasis">+{{ run.targets.length - 4 }} more</span>
                   </div>
                 </div>
-                <div class="latest-run-meta text-caption text-medium-emphasis">
+                <div class="latest-run-meta text-body-small text-medium-emphasis">
                   <span v-if="run.n_light > 0">{{ formatInteger(run.n_light) }} {{ run.n_light === 1 ? 'light frame' : 'light frames' }}</span>
                   <span v-else>No light frames</span>
                   <span v-if="run.photometry" class="kind-tag">Photometry</span>
@@ -110,7 +110,7 @@
                 </div>
               </li>
             </ul>
-            <div v-else-if="stats" class="text-body-2 text-medium-emphasis">No observation runs yet.</div>
+            <div v-else-if="stats" class="text-body-medium text-medium-emphasis">No observation runs yet.</div>
           </v-card-text>
         </v-card>
       </v-col>
@@ -119,7 +119,7 @@
       <v-col cols="12" lg="5">
         <v-card variant="outlined" class="h-100">
           <v-card-item>
-            <v-card-title class="text-subtitle-1 font-weight-medium">Most observed objects</v-card-title>
+            <v-card-title class="text-body-large font-weight-medium">Most observed objects</v-card-title>
             <v-card-subtitle>Number of observation runs</v-card-subtitle>
           </v-card-item>
           <v-card-text>
@@ -129,7 +129,7 @@
               :items="topObjects"
               aria-label="Most observed objects by number of observation runs"
             />
-            <div v-else-if="stats" class="text-body-2 text-medium-emphasis">No objects yet.</div>
+            <div v-else-if="stats" class="text-body-medium text-medium-emphasis">No objects yet.</div>
           </v-card-text>
         </v-card>
       </v-col>
@@ -138,7 +138,7 @@
       <v-col cols="12" md="4">
         <v-card variant="outlined" class="h-100">
           <v-card-item>
-            <v-card-title class="text-subtitle-1 font-weight-medium">Objects by type</v-card-title>
+            <v-card-title class="text-body-large font-weight-medium">Objects by type</v-card-title>
           </v-card-item>
           <v-card-text>
             <v-skeleton-loader v-if="loading" type="list-item@5" />
@@ -149,7 +149,7 @@
       <v-col cols="12" md="4">
         <v-card variant="outlined" class="h-100">
           <v-card-item>
-            <v-card-title class="text-subtitle-1 font-weight-medium">Data files by exposure type</v-card-title>
+            <v-card-title class="text-body-large font-weight-medium">Data files by exposure type</v-card-title>
           </v-card-item>
           <v-card-text>
             <v-skeleton-loader v-if="loading" type="list-item@5" />
@@ -160,7 +160,7 @@
       <v-col cols="12" md="4">
         <v-card variant="outlined" class="h-100">
           <v-card-item>
-            <v-card-title class="text-subtitle-1 font-weight-medium">Data reduction status</v-card-title>
+            <v-card-title class="text-body-large font-weight-medium">Data reduction status</v-card-title>
             <v-card-subtitle>Observation runs</v-card-subtitle>
           </v-card-item>
           <v-card-text>

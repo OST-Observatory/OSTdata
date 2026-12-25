@@ -2,8 +2,8 @@
   <v-container fluid class="home">
     <!-- Search first: most visitors look for an object -->
     <section class="home-hero mb-8" aria-labelledby="home-heading">
-      <h1 id="home-heading" class="text-h4 mb-2">Overwhelmingly Small Telescope Data Archive</h1>
-      <p class="text-body-1 text-medium-emphasis mb-4 home-intro">
+      <h1 id="home-heading" class="text-headline-large mb-2">Overwhelmingly Small Telescope Data Archive</h1>
+      <p class="text-body-large text-medium-emphasis mb-4 home-intro">
         Explore the observations made with the telescopes of the Overwhelmingly Small Telescope (OST) Observatory at the University of Potsdam. Search by object name, alias, or sky coordinates to quickly jump into details.
       </p>
       <form class="home-search" role="search" @submit.prevent="doSearch">
@@ -26,7 +26,7 @@
           Search
         </v-btn>
       </form>
-      <div id="home-search-help" class="d-flex flex-wrap align-center ga-2 mt-2 text-caption text-medium-emphasis">
+      <div id="home-search-help" class="d-flex flex-wrap align-center ga-2 mt-2 text-body-small text-medium-emphasis">
         <span>Coordinates: RA hh:mm:ss, Dec ±dd:mm:ss, optional radius (60", 2', 0.1 deg). Try:</span>
         <v-chip v-for="ex in searchExamples" :key="ex" size="small" variant="outlined" @click="runExample(ex)">{{ ex }}</v-chip>
       </div>
@@ -54,7 +54,7 @@
                   <router-link :to="`/objects/${item.pk}`" class="text-decoration-none text-primary table-link cell-truncate">
                     {{ item.name }}
                   </router-link>
-                  <div v-if="item.search_match_via" class="text-caption text-medium-emphasis">
+                  <div v-if="item.search_match_via" class="text-body-small text-medium-emphasis">
                     via alias {{ item.search_match_via }}
                   </div>
                 </div>
@@ -90,7 +90,7 @@
                 </div>
               </template>
               <template #no-data>
-                <div class="text-secondary text-caption">No objects found.</div>
+                <div class="text-secondary text-body-small">No objects found.</div>
               </template>
             </v-data-table>
           </v-card-text>
@@ -115,7 +115,7 @@
                   <router-link :to="`/observation-runs/${item.pk || item.id}`" class="text-decoration-none text-primary table-link cell-truncate">
                     {{ item.name }}
                   </router-link>
-                  <div v-if="item.search_match_via_aux" class="text-caption text-medium-emphasis">
+                  <div v-if="item.search_match_via_aux" class="text-body-small text-medium-emphasis">
                     via auxiliary object {{ item.search_match_via_aux }}
                   </div>
                 </div>
@@ -142,7 +142,7 @@
                   >
                     {{ t.name }}
                   </v-chip>
-                  <span v-if="getMainTargets(item).length === 0" class="text-secondary text-caption">—</span>
+                  <span v-if="getMainTargets(item).length === 0" class="text-secondary text-body-small">—</span>
                 </div>
               </template>
               <template #item.photometry="{ item }">
@@ -157,7 +157,7 @@
               <template #item.tags="{ item }">
                 <div class="d-flex flex-wrap gap-1">
                   <TagChip v-for="tag in normalizeTags(item.tags)" :key="tag.name" :tag="tag" size="x-small" />
-                  <span v-if="!item?.tags || normalizeTags(item.tags).length === 0" class="text-secondary text-caption">—</span>
+                  <span v-if="!item?.tags || normalizeTags(item.tags).length === 0" class="text-secondary text-body-small">—</span>
                 </div>
               </template>
               <template #item.status="{ item }">
@@ -166,7 +166,7 @@
                 </v-chip>
               </template>
               <template #no-data>
-                <div class="text-secondary text-caption">No runs found.</div>
+                <div class="text-secondary text-body-small">No runs found.</div>
               </template>
             </v-data-table>
           </v-card-text>

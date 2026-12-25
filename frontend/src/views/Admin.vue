@@ -1,8 +1,8 @@
 <template>
   <v-container class="py-4 admin-page">
     <header class="mb-6">
-      <h1 class="text-h4 mb-1">Admin</h1>
-      <p class="text-body-2 text-medium-emphasis mb-0">
+      <h1 class="text-headline-large mb-1">Admin</h1>
+      <p class="text-body-medium text-medium-emphasis mb-0">
         Administration and maintenance tools for the archive.
       </p>
     </header>
@@ -31,7 +31,7 @@
                 <v-icon :icon="tile.icon" size="24" />
               </v-avatar>
             </template>
-            <v-card-title class="text-h6 py-0">{{ tile.title }}</v-card-title>
+            <v-card-title class="text-title-large py-0">{{ tile.title }}</v-card-title>
             <v-card-subtitle class="text-wrap mt-2 opacity-90">
               {{ tile.description }}
             </v-card-subtitle>

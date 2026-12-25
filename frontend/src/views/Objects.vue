@@ -2,7 +2,7 @@
   <v-container fluid class="objects">
       <!-- Header with title -->
       <div class="d-flex align-center justify-space-between mb-4">
-        <h1 class="text-h4">Objects</h1>
+        <h1 class="text-headline-large">Objects</h1>
         <div class="d-flex align-center" style="gap: 8px" v-if="canAdmin">
           <div class="d-inline-block">
             <v-tooltip :text="(!canPublish || !selected.length) ? (!selected.length ? 'Select objects first' : 'No permission') : 'Publish selected objects'" location="top">
@@ -163,7 +163,7 @@
           <v-row>
             <v-col cols="12">
               <v-card variant="outlined" class="pa-2 coordinate-filter" role="group" aria-labelledby="coord-title">
-                <v-card-title class="text-subtitle-1 d-flex align-center coordinate-filter-title">
+                <v-card-title class="text-body-large d-flex align-center coordinate-filter-title">
                   <v-icon class="mr-2" aria-hidden="true">mdi-crosshairs-gps</v-icon>
                   <span id="coord-title">Coordinates</span>
                 </v-card-title>
@@ -314,7 +314,7 @@
                   >
                     {{ getDisplayName(item) }}
                   </router-link>
-                  <div v-if="item.search_match_via" class="text-caption text-medium-emphasis">
+                  <div v-if="item.search_match_via" class="text-body-small text-medium-emphasis">
                     via alias {{ item.search_match_via }}
                   </div>
                 </div>
@@ -394,7 +394,7 @@
           <template v-slot:item.tags="{ item }">
             <div class="d-flex flex-wrap gap-1">
               <TagChip v-for="tag in normalizeTags(item.tags)" :key="tag.name" :tag="tag" size="x-small" />
-              <span v-if="!item?.tags || normalizeTags(item.tags).length === 0" class="text-secondary text-caption">—</span>
+              <span v-if="!item?.tags || normalizeTags(item.tags).length === 0" class="text-secondary text-body-small">—</span>
             </div>
           </template>
 
@@ -456,7 +456,7 @@
         <!-- Custom pagination controls -->
         <v-card-actions class="d-flex align-center justify-space-between px-4 py-2 card-actions-responsive">
           <div class="d-flex align-center actions-left">
-            <span class="text-body-2 mr-4">Items per page:</span>
+            <span class="text-body-medium mr-4">Items per page:</span>
             <v-select
               v-model="itemsPerPage"
               :items="ITEMS_PER_PAGE_OPTIONS"
@@ -473,7 +473,7 @@
           </div>
 
           <div class="d-flex align-center actions-right">
-            <span class="text-body-2 mr-4">
+            <span class="text-body-medium mr-4">
               {{ paginationInfo }}
             </span>
             <v-tooltip text="First page" location="top">
@@ -549,7 +549,7 @@
       <!-- Merge dialog -->
       <v-dialog v-model="mergeOpen" max-width="520">
         <v-card>
-          <v-card-title class="text-h6">Merge Objects</v-card-title>
+          <v-card-title class="text-title-large">Merge Objects</v-card-title>
           <v-card-text>
             <div class="mb-2">Select the target object to keep:</div>
             <v-radio-group v-model="mergeTargetId" density="comfortable">
@@ -582,9 +582,9 @@
       <!-- Edit dialog -->
       <v-dialog v-model="editOpen" max-width="720">
         <v-card>
-          <v-card-title class="text-h6">Edit Object</v-card-title>
+          <v-card-title class="text-title-large">Edit Object</v-card-title>
           <v-card-text>
-            <v-row dense class="mb-2">
+            <v-row density="compact" class="mb-2">
               <v-col cols="12" sm="6">
                 <v-text-field v-model="editForm.name" label="Name" density="comfortable" variant="outlined" hide-details />
               </v-col>
@@ -602,7 +602,7 @@
                 />
               </v-col>
             </v-row>
-            <v-row dense class="mb-2">
+            <v-row density="compact" class="mb-2">
               <v-col cols="12" sm="6">
                 <v-text-field v-model.number="editForm.ra" type="number" step="0.0001" label="RA (deg)" density="comfortable" variant="outlined" hide-details />
               </v-col>
@@ -610,7 +610,7 @@
                 <v-text-field v-model.number="editForm.dec" type="number" step="0.0001" label="Dec (deg)" density="comfortable" variant="outlined" hide-details />
               </v-col>
             </v-row>
-            <v-row dense class="mb-2">
+            <v-row density="compact" class="mb-2">
               <v-col cols="12" sm="6">
                 <v-switch class="hi-contrast-switch" v-model="editForm.is_public" inset hide-details color="primary" :label="`Public`" />
               </v-col>
@@ -624,7 +624,7 @@
                 <v-switch class="hi-contrast-switch" v-model="editForm.spectroscopy" inset hide-details color="primary" :label="`Spectroscopy`" />
               </v-col>
             </v-row>
-            <v-row dense>
+            <v-row density="compact">
               <v-col cols="12">
                 <v-textarea v-model="editForm.note" label="Note" rows="3" auto-grow density="comfortable" variant="outlined" hide-details />
               </v-col>

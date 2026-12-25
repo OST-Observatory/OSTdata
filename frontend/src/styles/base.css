@@ -2,6 +2,13 @@
  * Base styles for both themes: color scheme, links, accessibility helpers.
  */
 
+/* Vuetify 4 dropped its global margin/padding reset; restore it for the elements the views rely on
+   (inside Vuetify's reset layer, so utility classes like mb-2 still win). */
+@layer vuetify-core.reset {
+  ul, ol, figure, details, summary { padding: 0; margin: 0; }
+  h1, h2, h3, h4, h5, h6, p { margin: 0; }
+}
+
 /* Native parts (scrollbars, date pickers, autofill) follow the active theme, not the OS setting */
 :root:has(.v-application.v-theme--dark),
 .v-theme--dark {

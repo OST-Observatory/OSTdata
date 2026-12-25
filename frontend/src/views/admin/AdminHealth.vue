@@ -2,8 +2,8 @@
   <v-container class="py-4 admin-page">
     <header class="d-flex align-center justify-space-between flex-wrap mb-4 health-header" style="gap: 12px">
       <div>
-        <h1 class="text-h4 mb-1">System Health</h1>
-        <p class="text-body-2 text-medium-emphasis mb-0">
+        <h1 class="text-headline-large mb-1">System Health</h1>
+        <p class="text-body-medium text-medium-emphasis mb-0">
           API, database, Celery, storage, and background task diagnostics.
         </p>
       </div>
@@ -52,7 +52,7 @@
       <template v-else>
         <!-- Services: dense grid inside one panel -->
         <v-card variant="outlined" class="admin-health-card mb-3">
-          <v-card-title class="health-section-title text-subtitle-2">
+          <v-card-title class="health-section-title text-title-small">
             <v-icon icon="mdi-server-network" size="18" class="mr-1" />
             Services
           </v-card-title>
@@ -65,11 +65,11 @@
               >
                 <div class="health-service-head">
                   <v-icon :icon="card.icon" :color="card.avatarColor" size="18" />
-                  <span class="text-body-2 font-weight-medium">{{ card.title }}</span>
+                  <span class="text-body-medium font-weight-medium">{{ card.title }}</span>
                   <v-chip :color="card.statusColor" size="x-small" variant="flat" class="ml-auto">
                     {{ card.statusLabel }}
                   </v-chip>
-                  <span v-if="card.hint" class="text-caption text-medium-emphasis">{{ card.hint }}</span>
+                  <span v-if="card.hint" class="text-body-small text-medium-emphasis">{{ card.hint }}</span>
                 </div>
                 <dl v-if="card.rows.length" class="health-kv">
                   <template v-for="(row, idx) in card.rows" :key="idx">
@@ -77,7 +77,7 @@
                     <dd>{{ row.value }}</dd>
                   </template>
                 </dl>
-                <div v-if="card.error" class="text-error text-caption mt-1">{{ card.error }}</div>
+                <div v-if="card.error" class="text-error text-body-small mt-1">{{ card.error }}</div>
               </div>
             </div>
           </v-card-text>
@@ -88,7 +88,7 @@
           variant="outlined"
           class="admin-health-card mb-3"
         >
-          <v-card-title class="health-section-title text-subtitle-2 d-flex align-center">
+          <v-card-title class="health-section-title text-title-small d-flex align-center">
             <v-icon icon="mdi-alert-circle-outline" size="18" color="error" class="mr-1" />
             File watcher errors
             <v-chip color="error" size="x-small" variant="flat" class="ml-2">{{ watchdogErrorCount }}</v-chip>
@@ -104,7 +104,7 @@
             </v-btn>
           </v-card-title>
           <v-card-text class="health-section-body pt-0">
-            <p class="text-caption text-medium-emphasis mb-2">
+            <p class="text-body-small text-medium-emphasis mb-2">
               Errors logged by the data directory watchdog since
               {{ health.watchdog?.errors_reset_at ? formatRelative(health.watchdog.errors_reset_at) : 'the counter was created' }}.
               Showing the {{ watchdogRecentErrors.length }} most recent; see the watcher log for details.
@@ -118,18 +118,18 @@
               </thead>
               <tbody>
                 <tr v-for="(err, idx) in watchdogRecentErrors" :key="idx">
-                  <td class="text-caption text-medium-emphasis" :title="err.ts">{{ formatRelative(err.ts) }}</td>
-                  <td class="text-caption health-error-msg">{{ err.message }}</td>
+                  <td class="text-body-small text-medium-emphasis" :title="err.ts">{{ formatRelative(err.ts) }}</td>
+                  <td class="text-body-small health-error-msg">{{ err.message }}</td>
                 </tr>
               </tbody>
             </v-table>
           </v-card-text>
         </v-card>
 
-        <v-row dense class="mb-3">
+        <v-row density="compact" class="mb-3">
           <v-col cols="12" md="8">
             <v-card variant="outlined" class="admin-health-card h-100">
-              <v-card-title class="health-section-title text-subtitle-2">
+              <v-card-title class="health-section-title text-title-small">
                 <v-icon icon="mdi-clock-outline" size="18" class="mr-1" />
                 Periodic tasks
               </v-card-title>
@@ -144,7 +144,7 @@
                   </thead>
                   <tbody>
                     <tr v-for="name in periodicTaskNames" :key="name">
-                      <td class="text-caption font-weight-medium">{{ name }}</td>
+                      <td class="text-body-small font-weight-medium">{{ name }}</td>
                       <td>
                         <v-chip
                           size="x-small"
@@ -154,7 +154,7 @@
                           {{ taskStatusLabel(health.periodic?.[name]) }}
                         </v-chip>
                       </td>
-                      <td class="text-caption text-medium-emphasis">
+                      <td class="text-body-small text-medium-emphasis">
                         <span v-if="health.periodic?.[name]?.last_run">
                           {{ formatRelative(health.periodic[name].last_run, health.periodic[name].age_seconds) }}
                         </span>
@@ -173,10 +173,10 @@
                     v-for="name in periodicWithDetails"
                     :key="name"
                     :title="name"
-                    class="text-caption"
+                    class="text-body-small"
                   >
                     <v-expansion-panel-text class="py-2">
-                      <div v-if="health.periodic?.[name]?.last_error" class="text-error text-caption mb-1">
+                      <div v-if="health.periodic?.[name]?.last_error" class="text-error text-body-small mb-1">
                         {{ health.periodic[name].last_error }}
                       </div>
                       <dl class="health-kv health-kv--dense">
@@ -194,7 +194,7 @@
 
           <v-col cols="12" md="4">
             <v-card variant="outlined" class="admin-health-card mb-3">
-              <v-card-title class="health-section-title text-subtitle-2">
+              <v-card-title class="health-section-title text-title-small">
                 <v-icon icon="mdi-download-network-outline" size="18" class="mr-1" />
                 Download jobs
               </v-card-title>
@@ -202,14 +202,14 @@
                 <div class="health-jobs-inline">
                   <div v-for="s in jobStatuses" :key="s" class="health-job-pill">
                     <v-chip :color="jobColor(s)" size="x-small" variant="tonal">{{ s }}</v-chip>
-                    <span class="text-body-2 font-weight-medium tabular-nums">{{ health.jobs?.[s] ?? 0 }}</span>
+                    <span class="text-body-medium font-weight-medium tabular-nums">{{ health.jobs?.[s] ?? 0 }}</span>
                   </div>
                 </div>
               </v-card-text>
             </v-card>
 
             <v-card variant="outlined" class="admin-health-card admin-health-card--featured">
-              <v-card-title class="health-section-title text-subtitle-2">
+              <v-card-title class="health-section-title text-title-small">
                 <v-icon icon="mdi-tune" size="18" class="mr-1" />
                 Config & host
               </v-card-title>
@@ -246,7 +246,7 @@
                   <span
                     v-for="v in versionRows"
                     :key="v.label"
-                    class="health-version-pill text-caption"
+                    class="health-version-pill text-body-small"
                   >
                     <span class="text-medium-emphasis">{{ v.label }}</span>
                     {{ v.value }}

@@ -1,17 +1,17 @@
 <template>
   <v-container fluid class="py-4">
     <div class="d-flex align-center justify-space-between mb-4 flex-wrap" style="gap: 12px">
-      <h1 class="text-h5">Admin · Objects</h1>
+      <h1 class="text-headline-small">Admin · Objects</h1>
       <div class="d-flex align-center flex-wrap" style="gap: 8px">
         <v-btn variant="text" :to="{ path: '/objects' }">Open Objects list</v-btn>
       </div>
     </div>
 
-    <h2 class="text-h6 mb-3">Create object</h2>
+    <h2 class="text-title-large mb-3">Create object</h2>
 
     <v-card class="mb-4 create-object-card">
       <v-card-text>
-        <p class="text-body-2 text-medium-emphasis mb-4">
+        <p class="text-body-medium text-medium-emphasis mb-4">
           Add a new archive object (any type). For solar-system targets, set type <strong>Solar system</strong> and upload a preview image below.
         </p>
         <v-btn
@@ -27,7 +27,7 @@
     </v-card>
 
     <div class="d-flex align-center justify-space-between mb-4 flex-wrap" style="gap: 12px">
-      <h2 class="text-h6">Solar-system preview images</h2>
+      <h2 class="text-title-large">Solar-system preview images</h2>
       <div class="d-flex align-center flex-wrap" style="gap: 8px">
         <v-btn color="primary" variant="outlined" prepend-icon="mdi-refresh" :loading="loading" @click="fetchItems">
           Refresh
@@ -38,7 +38,7 @@
     <v-alert type="info" variant="tonal" class="mb-4" density="compact">
       Preview images for <strong>solar-system objects</strong> (type SO) are stored on disk and shown on the object detail page instead of the sky map when present.
       Filename stem = sanitized object name (spaces → underscores, parentheses removed).
-      <span v-if="imagesDirectory" class="d-block mt-1 text-caption">Directory: {{ imagesDirectory }}</span>
+      <span v-if="imagesDirectory" class="d-block mt-1 text-body-small">Directory: {{ imagesDirectory }}</span>
     </v-alert>
 
     <v-card>
@@ -55,7 +55,7 @@
             <v-avatar v-if="item.has_image && item.image_url" size="48" rounded="sm">
               <v-img :src="item.image_url" :alt="item.name" cover />
             </v-avatar>
-            <span v-else class="text-caption text-medium-emphasis">—</span>
+            <span v-else class="text-body-small text-medium-emphasis">—</span>
           </template>
           <template #item.has_image="{ item }">
             <v-icon :color="item.has_image ? 'success' : 'disabled'">
@@ -132,7 +132,7 @@
             clearable
             class="mb-3"
           />
-          <v-row dense class="mb-3">
+          <v-row density="compact" class="mb-3">
             <v-col cols="6">
               <v-text-field
                 v-model="createObjectForm.ra"

@@ -1,9 +1,9 @@
 <template>
-  <v-container fluid class="fill-height">
-    <v-row justify="center" align="center">
+  <v-container fluid class="fill-height d-flex align-center flex-wrap">
+    <v-row class="align-center justify-center">
       <v-col cols="12" sm="8" md="6" lg="4">
-        <v-card class="elevation-12">
-          <v-card-title class="text-center text-h4 py-4">
+        <v-card class="elevation-4">
+          <v-card-title class="text-center text-headline-large py-4">
             Change password
           </v-card-title>
           

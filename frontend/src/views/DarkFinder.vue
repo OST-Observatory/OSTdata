@@ -1,6 +1,6 @@
 <template>
   <v-container fluid class="dark-finder">
-    <h1 class="text-h4 mb-4">Dark / Bias Finder</h1>
+    <h1 class="text-headline-large mb-4">Dark / Bias Finder</h1>
 
     <v-btn-toggle
       v-model="frameType"

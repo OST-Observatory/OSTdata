@@ -1,7 +1,7 @@
 <template>
   <v-container fluid class="runs">
       <div class="d-flex align-center justify-space-between mb-4 header-bar">
-        <h1 class="text-h4">Observation Runs</h1>
+        <h1 class="text-headline-large">Observation Runs</h1>
         <div class="d-flex align-center" style="gap: 8px">
           <div class="d-inline-block">
             <v-btn
@@ -209,7 +209,7 @@
               >
                 {{ t.name }}
               </v-chip>
-              <span v-if="getMainTargets(item).length === 0" class="text-secondary text-caption">—</span>
+              <span v-if="getMainTargets(item).length === 0" class="text-secondary text-body-small">—</span>
             </div>
           </template>
 
@@ -285,7 +285,7 @@
           <template v-slot:item.tags="{ item }">
             <div class="d-flex flex-wrap chip-list chips-tags">
               <TagChip v-for="tag in normalizeTags(item.tags)" :key="tag.name" :tag="tag" size="x-small" />
-              <span v-if="!item?.tags || normalizeTags(item.tags).length === 0" class="text-secondary text-caption">—</span>
+              <span v-if="!item?.tags || normalizeTags(item.tags).length === 0" class="text-secondary text-body-small">—</span>
             </div>
           </template>
 
@@ -352,7 +352,7 @@
         <!-- Custom pagination controls -->
         <v-card-actions class="d-flex align-center justify-space-between px-4 py-2 card-actions-responsive">
           <div class="d-flex align-center actions-left">
-            <span class="text-body-2 mr-4">Items per page:</span>
+            <span class="text-body-medium mr-4">Items per page:</span>
             <v-select
               v-model="itemsPerPage"
               :items="ITEMS_PER_PAGE_OPTIONS"
@@ -369,7 +369,7 @@
           </div>
 
           <div class="d-flex align-center actions-right">
-            <span class="text-body-2 mr-4">
+            <span class="text-body-medium mr-4">
               {{ paginationInfo }}
             </span>
             <v-btn
@@ -432,9 +432,9 @@
       <!-- Edit Run dialog -->
       <v-dialog v-model="runEditOpen" max-width="720">
         <v-card>
-          <v-card-title class="text-h6">Edit Observation Run</v-card-title>
+          <v-card-title class="text-title-large">Edit Observation Run</v-card-title>
           <v-card-text>
-            <v-row dense class="mb-2">
+            <v-row density="compact" class="mb-2">
               <v-col cols="12" sm="6">
                 <v-text-field v-model="runEditForm.name" label="Name" density="comfortable" variant="outlined" hide-details />
               </v-col>
@@ -451,7 +451,7 @@
                 />
               </v-col>
             </v-row>
-            <v-row dense class="mb-2">
+            <v-row density="compact" class="mb-2">
               <v-col cols="12" sm="4">
                 <v-switch class="hi-contrast-switch" v-model="runEditForm.is_public" inset hide-details color="primary" :label="`Public`" />
               </v-col>
@@ -462,12 +462,12 @@
                 <v-switch class="hi-contrast-switch" v-model="runEditForm.spectroscopy" inset hide-details color="primary" :label="`Spectroscopy`" />
               </v-col>
             </v-row>
-            <v-row dense>
+            <v-row density="compact">
               <v-col cols="12">
                 <v-textarea v-model="runEditForm.note" label="Note" rows="3" auto-grow density="comfortable" variant="outlined" hide-details />
               </v-col>
             </v-row>
-            <v-row dense class="mt-2">
+            <v-row density="compact" class="mt-2">
               <v-col cols="12" sm="7">
                 <v-text-field
                   v-model="runEditDateInput"

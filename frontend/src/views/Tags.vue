@@ -1,7 +1,7 @@
 <template>
   <v-container fluid class="tags">
       <div class="d-flex align-center justify-space-between mb-4">
-        <h1 class="text-h4">Tags</h1>
+        <h1 class="text-headline-large">Tags</h1>
         <div class="d-flex align-center" style="gap: 8px">
           <v-btn
             v-if="canAdmin && selected.length > 0"
@@ -109,7 +109,7 @@
 
         <v-card-actions class="d-flex align-center justify-space-between px-4 py-2 card-actions-responsive">
           <div class="d-flex align-center actions-left">
-            <span class="text-body-2 mr-4">Items per page:</span>
+            <span class="text-body-medium mr-4">Items per page:</span>
             <v-select
               v-model="itemsPerPage"
               :items="ITEMS_PER_PAGE_OPTIONS"
@@ -126,7 +126,7 @@
           </div>
 
           <div class="d-flex align-center actions-right">
-            <span class="text-body-2 mr-4">
+            <span class="text-body-medium mr-4">
               {{ paginationInfo }}
             </span>
             <v-btn icon="mdi-page-first" variant="text" :disabled="currentPage === 1" @click="handlePageChange(1)" class="mx-1 pagination-btn" aria-label="First page">
@@ -192,7 +192,7 @@
                   <template #activator="{ props }">
                     <v-btn v-bind="props" variant="outlined" color="primary">Pick</v-btn>
                   </template>
-                  <v-card elevation="4">
+                  <v-card elevation="2">
                     <v-color-picker
                       v-model="form.color"
                       mode="hex"

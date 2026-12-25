@@ -2,8 +2,8 @@
   <v-container fluid class="py-4">
     <div class="d-flex align-center justify-space-between mb-4 flex-wrap" style="gap: 12px">
       <div>
-        <h1 class="text-h5 mb-1">Admin · Audit log</h1>
-        <p class="text-body-2 text-medium-emphasis mb-0">
+        <h1 class="text-headline-small mb-1">Admin · Audit log</h1>
+        <p class="text-body-medium text-medium-emphasis mb-0">
           Last {{ maxEntries }} changes across objects, runs, data files, identifiers, and tags.
         </p>
       </div>
@@ -171,23 +171,23 @@
             </template>
 
             <template #item.changes_summary="{ item }">
-              <span class="text-body-2">{{ changesSummary(row(item)) }}</span>
+              <span class="text-body-medium">{{ changesSummary(row(item)) }}</span>
             </template>
 
             <template #expanded-row="{ columns, item }">
               <tr>
                 <td :colspan="columns.length" class="pa-4 bg-surface-variant">
                   <div v-if="row(item).change_reason" class="mb-3">
-                    <div class="text-caption text-medium-emphasis mb-1">Context</div>
+                    <div class="text-body-small text-medium-emphasis mb-1">Context</div>
                     <v-chip size="small" variant="outlined" color="secondary" class="font-mono-chip">
                       {{ row(item).change_reason }}
                     </v-chip>
                   </div>
 
-                  <div class="text-caption text-medium-emphasis mb-2">Field changes</div>
+                  <div class="text-body-small text-medium-emphasis mb-2">Field changes</div>
                   <div
                     v-if="row(item).action === 'updated' && !row(item).has_field_changes"
-                    class="text-body-2 text-medium-emphasis"
+                    class="text-body-medium text-medium-emphasis"
                   >
                     No field changes detected (history entry without a diff).
                   </div>
@@ -211,14 +211,14 @@
                       </tr>
                     </tbody>
                   </v-table>
-                  <div v-else class="text-body-2 text-medium-emphasis">—</div>
+                  <div v-else class="text-body-medium text-medium-emphasis">—</div>
                 </td>
               </tr>
             </template>
 
             <template #bottom>
               <div class="d-flex align-center justify-space-between flex-wrap pa-4" style="gap: 12px">
-                <span class="text-caption text-medium-emphasis">
+                <span class="text-body-small text-medium-emphasis">
                   {{ totalCount }} entries (max {{ maxEntries }})
                 </span>
                 <v-pagination

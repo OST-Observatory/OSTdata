@@ -1,7 +1,7 @@
 <template>
   <v-container fluid class="py-4">
     <div class="d-flex align-center justify-space-between mb-4">
-      <h1 class="text-h5">Data Files</h1>
+      <h1 class="text-headline-small">Data Files</h1>
       <v-btn color="primary" variant="outlined" prepend-icon="mdi-refresh" :loading="loading" @click="fetchFiles">
         Refresh
       </v-btn>
@@ -101,7 +101,7 @@
     <!-- Bulk Actions -->
     <v-card class="mb-3" v-if="selectedCount > 0">
       <v-card-text class="d-flex align-center justify-space-between flex-wrap" style="gap: 8px">
-        <div class="text-body-2">{{ selectedCount }} selected</div>
+        <div class="text-body-medium">{{ selectedCount }} selected</div>
         <div class="d-flex align-center flex-wrap" style="gap: 8px">
           <v-btn v-if="canPlateSolve" color="primary" variant="outlined" prepend-icon="mdi-star-four-points" :loading="busy.plateSolve" @click="bulkPlateSolve">Trigger plate solve</v-btn>
           <v-btn v-if="canEditClassification" color="primary" variant="outlined" prepend-icon="mdi-pencil" @click="openClassificationDialog(null)">Edit classification</v-btn>
@@ -216,11 +216,11 @@
             <v-chip size="small" :color="getExposureTypeColor(item.exposure_type_ml)" variant="flat">
               {{ item.exposure_type_ml_display || item.exposure_type_ml }}
             </v-chip>
-            <div v-if="item.exposure_type_ml_confidence != null" class="text-caption text-medium-emphasis">
+            <div v-if="item.exposure_type_ml_confidence != null" class="text-body-small text-medium-emphasis">
               {{ (item.exposure_type_ml_confidence * 100).toFixed(1) }} %
               <v-chip v-if="item.exposure_type_ml_abstained" size="x-small" color="warning" variant="flat" class="ml-1">Abstained</v-chip>
             </div>
-            <div v-if="item.exposure_type_ml_abstained && item.ml_top_class" class="text-caption text-medium-emphasis" title="Best class of the classifier below its threshold">
+            <div v-if="item.exposure_type_ml_abstained && item.ml_top_class" class="text-body-small text-medium-emphasis" title="Best class of the classifier below its threshold">
               Top: {{ item.ml_top_class }}
             </div>
           </div>
@@ -335,11 +335,11 @@
 
       <v-card-actions class="d-flex align-center justify-space-between px-4 py-2">
         <div class="d-flex align-center">
-          <span class="text-body-2 mr-4">Items per page:</span>
+          <span class="text-body-medium mr-4">Items per page:</span>
           <v-select v-model="itemsPerPage" :items="ITEMS_PER_PAGE_OPTIONS" item-title="title" item-value="value" density="compact" variant="outlined" hide-details style="width: 100px" @update:model-value="handleItemsPerPageChange" />
         </div>
         <div class="d-flex align-center">
-          <span class="text-body-2 mr-4">{{ paginationInfo }}</span>
+          <span class="text-body-medium mr-4">{{ paginationInfo }}</span>
           <v-btn icon="mdi-page-first" variant="text" aria-label="First page" :disabled="currentPage === 1" @click="handlePageChange(1)" class="mx-1">
             <v-icon>mdi-page-first</v-icon>
             <v-tooltip activator="parent" location="top">First page</v-tooltip>
@@ -434,8 +434,8 @@
             @update:search="searchObjectsForLink"
           >
             <template #item="{ props, item }">
-              <v-list-item v-bind="props" :subtitle="linkObjectItemSubtitle(item.raw)">
-                <template #title>{{ item.raw?.name }}</template>
+              <v-list-item v-bind="props" :subtitle="linkObjectItemSubtitle(item)">
+                <template #title>{{ item?.name }}</template>
               </v-list-item>
             </template>
           </v-autocomplete>

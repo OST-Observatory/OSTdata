@@ -1,11 +1,11 @@
 <template>
   <v-container fluid class="py-4">
     <div class="d-flex align-center justify-space-between mb-4">
-      <h1 class="text-h5">Admin · Users</h1>
+      <h1 class="text-headline-small">Admin · Users</h1>
     </div>
 
     <v-card class="mb-4">
-      <v-card-title class="text-h6">LDAP Tools</v-card-title>
+      <v-card-title class="text-title-large">LDAP Tools</v-card-title>
       <v-card-text>
         <v-row class="align-end">
           <v-col cols="12" sm="6" md="4">
@@ -37,28 +37,28 @@
               {{ ldapResult.count }} result(s)
             </v-chip>
           </div>
-          <div class="text-caption text-medium-emphasis mt-2" v-if="ldapResult.server_uri">
+          <div class="text-body-small text-medium-emphasis mt-2" v-if="ldapResult.server_uri">
             Server: {{ ldapResult.server_uri }}
           </div>
           <div class="mt-2" v-if="ldapResult.first_dn">
-            <div class="text-caption text-medium-emphasis mb-1">First DN</div>
-            <code class="text-body-2">{{ ldapResult.first_dn }}</code>
+            <div class="text-body-small text-medium-emphasis mb-1">First DN</div>
+            <code class="text-body-medium">{{ ldapResult.first_dn }}</code>
           </div>
           <div class="mt-2" v-if="ldapResult.attrs">
-            <div class="text-caption text-medium-emphasis mb-1">Attributes</div>
-            <div class="text-caption">uid: {{ ldapResult.attrs.uid || '—' }}</div>
-            <div class="text-caption">mail: {{ ldapResult.attrs.mail || '—' }}</div>
-            <div class="text-caption">givenName: {{ ldapResult.attrs.givenName || '—' }}</div>
-            <div class="text-caption">sn: {{ ldapResult.attrs.sn || '—' }}</div>
+            <div class="text-body-small text-medium-emphasis mb-1">Attributes</div>
+            <div class="text-body-small">uid: {{ ldapResult.attrs.uid || '—' }}</div>
+            <div class="text-body-small">mail: {{ ldapResult.attrs.mail || '—' }}</div>
+            <div class="text-body-small">givenName: {{ ldapResult.attrs.givenName || '—' }}</div>
+            <div class="text-body-small">sn: {{ ldapResult.attrs.sn || '—' }}</div>
           </div>
           <div class="mt-2" v-if="ldapResult.mapping_preview">
-            <div class="text-caption text-medium-emphasis mb-1">Mapping preview</div>
-            <div class="text-caption">first_name: {{ ldapResult.mapping_preview.first_name || '—' }}</div>
-            <div class="text-caption">last_name: {{ ldapResult.mapping_preview.last_name || '—' }}</div>
-            <div class="text-caption">email: {{ ldapResult.mapping_preview.email || '—' }}</div>
+            <div class="text-body-small text-medium-emphasis mb-1">Mapping preview</div>
+            <div class="text-body-small">first_name: {{ ldapResult.mapping_preview.first_name || '—' }}</div>
+            <div class="text-body-small">last_name: {{ ldapResult.mapping_preview.last_name || '—' }}</div>
+            <div class="text-body-small">email: {{ ldapResult.mapping_preview.email || '—' }}</div>
           </div>
           <div class="mt-2" v-if="ldapResult.groups && Object.keys(ldapResult.groups).length">
-            <div class="text-caption text-medium-emphasis mb-1">Groups</div>
+            <div class="text-body-small text-medium-emphasis mb-1">Groups</div>
             <div class="d-flex flex-wrap" style="gap: 6px">
               <v-chip size="small" :color="ldapResult.groups.staff ? 'primary' : 'default'" variant="flat" :title="ldapResult.groups_via?.staff ? 'matched via ' + ldapResult.groups_via.staff : 'not a member'">staff</v-chip>
               <v-chip size="small" :color="ldapResult.groups.superuser ? 'primary' : 'default'" variant="flat" :title="ldapResult.groups_via?.superuser ? 'matched via ' + ldapResult.groups_via.superuser : 'not a member'">superuser</v-chip>
@@ -66,7 +66,7 @@
               <v-chip size="small" :color="ldapResult.groups.student ? 'primary' : 'default'" variant="flat" :title="ldapResult.groups_via?.student ? 'matched via ' + ldapResult.groups_via.student : 'not a member'">student</v-chip>
             </div>
           </div>
-          <div class="mt-2 text-error text-caption" v-if="ldapResult.errors && Object.keys(ldapResult.errors).length">
+          <div class="mt-2 text-error text-body-small" v-if="ldapResult.errors && Object.keys(ldapResult.errors).length">
             <div v-for="(v, k) in ldapResult.errors" :key="k">{{ k }}: {{ v }}</div>
           </div>
         </div>
@@ -120,7 +120,7 @@
         </template>
         <template #item.last_login="{ item }">
           <span
-            class="text-caption"
+            class="text-body-small"
             :title="lastLoginTitle(item.last_login)"
           >
             {{ formatLastLogin(item.last_login) }}
@@ -191,9 +191,9 @@
     </v-card>
 
     <v-card class="mt-4">
-      <v-card-title class="text-h6">ACL</v-card-title>
+      <v-card-title class="text-title-large">ACL</v-card-title>
       <v-card-text>
-        <div class="text-caption text-medium-emphasis mb-2">
+        <div class="text-body-small text-medium-emphasis mb-2">
           Manage which roles have which permissions. Superusers bypass ACL.
         </div>
         <div class="mb-2 d-flex align-center" style="gap: 12px">
@@ -209,7 +209,7 @@
           </thead>
           <tbody>
             <tr v-for="p in aclPerms" :key="p.codename">
-              <td class="text-caption">{{ p.name }}</td>
+              <td class="text-body-small">{{ p.name }}</td>
               <td v-for="g in aclGroups" :key="g" class="text-center">
                 <v-checkbox
                   v-model="aclMatrixLocal[g]"
@@ -221,7 +221,7 @@
             </tr>
           </tbody>
         </v-table>
-        <div v-if="aclError" class="text-error text-caption mt-2">{{ aclError }}</div>
+        <div v-if="aclError" class="text-error text-body-small mt-2">{{ aclError }}</div>
       </v-card-text>
     </v-card>
   </v-container>

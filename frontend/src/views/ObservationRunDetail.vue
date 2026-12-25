@@ -1,6 +1,6 @@
 <template>
   <v-container fluid class="run-detail">
-      <h1 class="text-h4 mb-2">{{ run?.name || 'Observation Run' }} <span v-if="dateString" class="text-caption text-secondary">({{ dateString }})</span></h1>
+      <h1 class="text-headline-large mb-2">{{ run?.name || 'Observation Run' }} <span v-if="dateString" class="text-body-small text-secondary">({{ dateString }})</span></h1>
       <v-row class="mb-4">
         <!-- Basic Data (full width when there is no data overview) -->
         <v-col cols="12" :md="hasDataSummary ? 5 : 12">
@@ -51,7 +51,7 @@
                 </v-chip>
               </div>
             </v-card-title>
-            <div class="text-caption text-secondary px-4">Times shown in {{ tzDisplay }}.</div>
+            <div class="text-body-small text-secondary px-4">Times shown in {{ tzDisplay }}.</div>
             <v-card-text>
               <v-row>
                 <v-col cols="12" sm="6">
@@ -135,7 +135,7 @@
         <v-card>
           <v-card-title id="edit-run-title">Edit Observation Run</v-card-title>
           <v-card-text>
-            <v-row dense class="mb-2">
+            <v-row density="compact" class="mb-2">
               <v-col cols="12" sm="6">
                 <v-text-field v-model="runEditForm.name" label="Name" variant="outlined" density="comfortable" hide-details />
               </v-col>
@@ -152,12 +152,12 @@
                 />
               </v-col>
             </v-row>
-            <v-row dense class="mb-2">
+            <v-row density="compact" class="mb-2">
               <v-col cols="12" sm="4">
                 <v-switch v-model="runEditForm.is_public" inset hide-details color="primary" :label="`Public`" />
               </v-col>
             </v-row>
-            <v-row dense class="mt-2">
+            <v-row density="compact" class="mt-2">
               <v-col cols="12" sm="7">
                 <v-text-field
                   v-model="runEditDateInput"
@@ -329,7 +329,7 @@
                 </tr>
               </tbody>
             </v-table>
-            <div v-else class="text-caption text-secondary">No main objects.</div>
+            <div v-else class="text-body-small text-secondary">No main objects.</div>
           </template>
         </v-card-text>
           </v-card>
@@ -343,7 +343,7 @@
             <v-card-title class="d-flex align-center justify-space-between flex-wrap gap-2">
               <span>Auxiliary Objects</span>
               <div class="d-flex align-center flex-wrap aux-objects-header-actions">
-                <span v-if="auxObjectsComputedAt" class="text-caption text-secondary aux-objects-updated">
+                <span v-if="auxObjectsComputedAt" class="text-body-small text-secondary aux-objects-updated">
                   Updated {{ formatAuxComputedAt(auxObjectsComputedAt) }}
                 </span>
                 <v-btn
@@ -370,7 +370,7 @@
                 >
                   {{ auxObjectsError }}
                 </v-alert>
-                <div v-if="auxObjectsMetaFields.length" class="text-caption text-medium-emphasis mb-2">
+                <div v-if="auxObjectsMetaFields.length" class="text-body-small text-medium-emphasis mb-2">
                   <template v-if="auxObjectsMetaFields.length === 1">
                     FOV from {{ auxObjectsMetaFields[0].source_file_name }}
                     <span v-if="auxObjectsMetaFields[0].fov_x && auxObjectsMetaFields[0].fov_y">
@@ -411,10 +411,10 @@
                     </template>
                   </v-tooltip>
                 </div>
-                <div v-else-if="auxObjectsStatus === 'ready'" class="text-caption text-secondary">
+                <div v-else-if="auxObjectsStatus === 'ready'" class="text-body-small text-secondary">
                   No auxiliary objects found in the field.
                 </div>
-                <div v-else class="text-caption text-secondary">
+                <div v-else class="text-body-small text-secondary">
                   Click “Query SIMBAD” to search for objects in the field of view.
                 </div>
               </template>
@@ -428,7 +428,7 @@
         <v-col cols="12">
           <v-card class="mb-4">
             <v-card-title class="d-flex align-start justify-space-between flex-column flex-md-row">
-              <div class="text-h6 mb-2">Data Files</div>
+              <div class="text-title-large mb-2">Data Files</div>
             </v-card-title>
             <v-card-text>
           <!-- Filters (DataFilesView-style layout) -->
@@ -601,12 +601,12 @@
                 <DataFileQuickActions :item="item" class="justify-end" @preview="openPreview" @header="openHeader" />
               </template>
             </v-data-table>
-            <div v-else class="text-caption text-secondary">No data files found for this run.</div>
+            <div v-else class="text-body-small text-secondary">No data files found for this run.</div>
           </template>
         </v-card-text>
             <v-card-actions class="d-flex align-center justify-space-between px-4 py-2 card-actions-responsive">
               <div class="d-flex align-center actions-left">
-                <span class="text-body-2 mr-4">Items per page:</span>
+                <span class="text-body-medium mr-4">Items per page:</span>
                 <v-select
                   v-model="dataFilesItemsPerPage"
                   :items="ITEMS_PER_PAGE_OPTIONS"
@@ -623,7 +623,7 @@
               </div>
 
               <div class="d-flex align-center actions-right">
-                <span class="text-body-2 mr-4">
+                <span class="text-body-medium mr-4">
                   {{ dfPaginationInfo }}
                 </span>
                 <v-tooltip text="First page" location="top">
@@ -705,7 +705,7 @@
                 </template>
               </v-tooltip>
             </v-card-title>
-            <v-card-subtitle v-if="!showObservingConditions" class="text-caption text-secondary px-4 pt-0 pb-2">
+            <v-card-subtitle v-if="!showObservingConditions" class="text-body-small text-secondary px-4 pt-0 pb-2">
               Click anywhere on this section to expand.
             </v-card-subtitle>
             <v-expand-transition>
@@ -768,7 +768,7 @@
                 </v-tooltip>
               </div>
             </v-card-title>
-            <v-card-subtitle v-if="!showOverrideFlags" class="text-caption text-secondary px-4 pt-0 pb-2">
+            <v-card-subtitle v-if="!showOverrideFlags" class="text-body-small text-secondary px-4 pt-0 pb-2">
               Click anywhere on this section to expand.
             </v-card-subtitle>
             <v-expand-transition>
@@ -1001,7 +1001,7 @@
                   </tr>
                 </tbody>
               </v-table>
-              <div v-if="!headerEntries.length" class="text-caption text-secondary">No header data.</div>
+              <div v-if="!headerEntries.length" class="text-body-small text-secondary">No header data.</div>
             </template>
           </v-card-text>
           <v-card-actions>

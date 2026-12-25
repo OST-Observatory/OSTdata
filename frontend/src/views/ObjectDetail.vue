@@ -1,6 +1,6 @@
 <template>
   <v-container fluid>
-    <h1 class="text-h4 mb-2">{{ displayTitle }}</h1>
+    <h1 class="text-headline-large mb-2">{{ displayTitle }}</h1>
     <!-- <v-row>
       <v-col cols="12">
         <v-card>
@@ -204,7 +204,7 @@
       <v-card>
         <v-card-title id="edit-object-title">Edit Object (Admin)</v-card-title>
         <v-card-text>
-          <v-row dense class="mb-2">
+          <v-row density="compact" class="mb-2">
             <v-col cols="12" sm="6">
               <v-text-field v-model="objectEditForm.name" label="Name" variant="outlined" density="comfortable" hide-details />
             </v-col>
@@ -212,7 +212,7 @@
               <v-switch v-model="objectEditForm.is_public" inset hide-details color="primary" :label="`Public`" />
             </v-col>
           </v-row>
-          <v-row dense class="mb-2">
+          <v-row density="compact" class="mb-2">
             <v-col cols="12" sm="6">
               <v-text-field
                 v-model.number="objectEditForm.ra"
@@ -236,7 +236,7 @@
               />
             </v-col>
           </v-row>
-          <v-row dense class="mb-2">
+          <v-row density="compact" class="mb-2">
             <v-col cols="12" sm="6">
               <v-text-field
                 v-model="objectEditForm.raHms"
@@ -260,7 +260,7 @@
               />
             </v-col>
           </v-row>
-          <v-row dense class="mt-2">
+          <v-row density="compact" class="mt-2">
             <v-col cols="12" sm="6">
               <v-text-field
                 v-model.number="objectEditForm.first_hjd"
@@ -287,7 +287,7 @@
       <v-card>
         <v-card-title id="simbad-identifiers-title">Update identifiers from SIMBAD</v-card-title>
         <v-card-text>
-          <v-row dense>
+          <v-row density="compact">
             <v-col cols="12">
               <v-radio-group v-model="simbadMatchMethod" inline hide-details>
                 <v-radio label="Match by Name" value="name" color="primary"></v-radio>
@@ -328,22 +328,22 @@
                   <div class="font-weight-bold mb-2">{{ simbadResult.message }}</div>
                   <div v-if="simbadResult.dry_run">
                     <div v-if="simbadResult.identifiers_to_delete && simbadResult.identifiers_to_delete.length > 0">
-                      <div class="text-caption font-weight-bold mt-2">Would delete ({{ simbadResult.identifiers_to_delete.length }}):</div>
-                      <div class="text-caption">{{ simbadResult.identifiers_to_delete.join(', ') }}</div>
+                      <div class="text-body-small font-weight-bold mt-2">Would delete ({{ simbadResult.identifiers_to_delete.length }}):</div>
+                      <div class="text-body-small">{{ simbadResult.identifiers_to_delete.join(', ') }}</div>
                     </div>
                     <div v-if="simbadResult.identifiers_to_create && simbadResult.identifiers_to_create.length > 0">
-                      <div class="text-caption font-weight-bold mt-2">Would create ({{ simbadResult.identifiers_to_create.length }}):</div>
-                      <div class="text-caption">{{ simbadResult.identifiers_to_create.join(', ') }}</div>
+                      <div class="text-body-small font-weight-bold mt-2">Would create ({{ simbadResult.identifiers_to_create.length }}):</div>
+                      <div class="text-body-small">{{ simbadResult.identifiers_to_create.join(', ') }}</div>
                     </div>
                   </div>
                   <div v-else>
                     <div v-if="simbadResult.previous_identifiers && simbadResult.previous_identifiers.length > 0">
-                      <div class="text-caption font-weight-bold mt-2">Previous identifiers ({{ simbadResult.previous_identifiers.length }}):</div>
-                      <div class="text-caption">{{ simbadResult.previous_identifiers.join(', ') }}</div>
+                      <div class="text-body-small font-weight-bold mt-2">Previous identifiers ({{ simbadResult.previous_identifiers.length }}):</div>
+                      <div class="text-body-small">{{ simbadResult.previous_identifiers.join(', ') }}</div>
                     </div>
                     <div v-if="simbadResult.current_identifiers && simbadResult.current_identifiers.length > 0">
-                      <div class="text-caption font-weight-bold mt-2">New identifiers ({{ simbadResult.current_identifiers.length }}):</div>
-                      <div class="text-caption">{{ simbadResult.current_identifiers.join(', ') }}</div>
+                      <div class="text-body-small font-weight-bold mt-2">New identifiers ({{ simbadResult.current_identifiers.length }}):</div>
+                      <div class="text-body-small">{{ simbadResult.current_identifiers.join(', ') }}</div>
                     </div>
                   </div>
                 </div>
@@ -471,7 +471,7 @@
               </template>
             </v-tooltip>
           </v-card-title>
-          <v-card-subtitle v-if="!showObservationRuns" class="text-caption text-secondary px-4 pt-0 pb-2">
+          <v-card-subtitle v-if="!showObservationRuns" class="text-body-small text-secondary px-4 pt-0 pb-2">
             Click anywhere on this section to expand.
           </v-card-subtitle>
           
@@ -517,13 +517,13 @@
                     </td>
                   </tr>
                   <tr v-if="!Array.isArray(observationRuns) || observationRuns.length === 0">
-                    <td colspan="5" class="text-caption text-secondary">No runs.</td>
+                    <td colspan="5" class="text-body-small text-secondary">No runs.</td>
                   </tr>
                 </tbody>
               </v-table>
               <v-card-actions class="d-flex align-center justify-space-between px-4 py-2 card-actions-responsive">
                 <div class="d-flex align-center actions-left">
-                  <span class="text-body-2 mr-4">Items per page:</span>
+                  <span class="text-body-medium mr-4">Items per page:</span>
                   <v-select
                     v-model="runItemsPerPage"
                     :items="ITEMS_PER_PAGE_OPTIONS"
@@ -540,7 +540,7 @@
                 </div>
 
                 <div class="d-flex align-center actions-right">
-                  <span class="text-body-2 mr-4">
+                  <span class="text-body-medium mr-4">
                     {{ obsRunPaginationInfo }}
                   </span>
                   <v-tooltip text="First page" location="top">
@@ -628,7 +628,7 @@
               </template>
             </v-tooltip>
           </v-card-title>
-          <v-card-subtitle v-if="!showDataFiles" class="text-caption text-secondary px-4 pt-0 pb-2">
+          <v-card-subtitle v-if="!showDataFiles" class="text-body-small text-secondary px-4 pt-0 pb-2">
             Click anywhere on this section to expand.
           </v-card-subtitle>
           
@@ -827,11 +827,11 @@
                     <DataFileQuickActions :item="item" class="justify-end" @preview="openPreview" @header="openHeader" />
                   </template>
                 </v-data-table>
-                <div v-else class="text-caption text-secondary">No data files.</div>
+                <div v-else class="text-body-small text-secondary">No data files.</div>
                 </template>
               <v-card-actions class="d-flex align-center justify-space-between px-4 py-2 card-actions-responsive">
                 <div class="d-flex align-center actions-left">
-                  <span class="text-body-2 mr-4">Items per page:</span>
+                  <span class="text-body-medium mr-4">Items per page:</span>
                   <v-select
                     v-model="objDfItemsPerPage"
                     :items="ITEMS_PER_PAGE_OPTIONS"
@@ -848,7 +848,7 @@
                   </div>
 
                 <div class="d-flex align-center actions-right">
-                  <span class="text-body-2 mr-4">
+                  <span class="text-body-medium mr-4">
                     {{ objDfPaginationInfo }}
                   </span>
                   <v-tooltip text="First page" location="top">
@@ -954,7 +954,7 @@
               </v-tooltip>
             </div>
           </v-card-title>
-          <v-card-subtitle v-if="!showOverrideFlags" class="text-caption text-secondary px-4 pt-0 pb-2">
+          <v-card-subtitle v-if="!showOverrideFlags" class="text-body-small text-secondary px-4 pt-0 pb-2">
             Click anywhere on this section to expand.
           </v-card-subtitle>
           <v-expand-transition>
@@ -1259,7 +1259,7 @@
                 </tr>
               </tbody>
             </v-table>
-            <div v-if="!headerEntries.length" class="text-caption text-secondary">No header data.</div>
+            <div v-if="!headerEntries.length" class="text-body-small text-secondary">No header data.</div>
           </template>
         </v-card-text>
         <v-card-actions>

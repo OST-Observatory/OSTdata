@@ -1,9 +1,9 @@
 <template>
   <v-card class="mb-3">
     <v-card-title class="d-flex align-center flex-wrap" style="gap: 8px">
-      <span class="text-subtitle-1">Spectrograph Suggestions: Evaluation</span>
+      <span class="text-body-large">Spectrograph Suggestions: Evaluation</span>
       <v-spacer />
-      <span v-if="evaluation?.computed_at" class="text-caption text-medium-emphasis">
+      <span v-if="evaluation?.computed_at" class="text-body-small text-medium-emphasis">
         Computed {{ formatDate(evaluation.computed_at) }}
       </span>
       <v-btn size="small" variant="text" prepend-icon="mdi-refresh" :loading="loading" @click="load">Refresh</v-btn>
@@ -17,7 +17,7 @@
         No suggestions computed yet. Use "Recompute" (runs in the background, nightly otherwise).
       </v-alert>
       <template v-else-if="evaluation?.data">
-        <p class="text-body-2 text-medium-emphasis mb-3">
+        <p class="text-body-medium text-medium-emphasis mb-3">
           Evaluated on {{ evaluation.data.reviewed_files }} files with a manually reviewed spectrograph, using their
           state before the review<template v-if="evaluation.data.unevaluable_reviews"> ({{ evaluation.data.unevaluable_reviews }}
           reviewed files are not counted because their state before the review cannot be recovered from the history)</template>. A suggestion counts as correct (TP) if it equals the manual value and as wrong (FP)
@@ -78,7 +78,7 @@
             </template>
           </tbody>
         </v-table>
-        <div v-if="tokens.length" class="text-body-2">
+        <div v-if="tokens.length" class="text-body-medium">
           <span class="text-medium-emphasis mr-2">Path tokens indicating a spectrograph:</span>
           <v-chip v-for="t in tokens" :key="t.token" size="x-small" :color="spectrographColor(t.label)" variant="tonal" class="mr-1 mb-1">
             {{ t.token }} → {{ spectrographLabel(t.label) }} ({{ percent(t.purity) }}, {{ t.support }} files)

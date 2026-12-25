@@ -1,0 +1,13 @@
+// Vuetify Sass settings (wired up in vite.config.js via vite-plugin-vuetify `styles.configFile`).
+// Vuetify 4 lowered the CSS grid breakpoints (md 840, lg 1145, xl 1545) and with them the container
+// max-widths. Keep the Vuetify 3 values so page widths and column wrapping stay as before.
+@use 'vuetify/settings' with (
+  $grid-breakpoints: (
+    'xs': 0,
+    'sm': 600px,
+    'md': 960px,
+    'lg': 1280px,
+    'xl': 1920px,
+    'xxl': 2560px,
+  ),
+);

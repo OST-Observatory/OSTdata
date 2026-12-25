@@ -6,12 +6,12 @@
     :link="!!to"
   >
     <v-card-text class="d-flex flex-column ga-1 pa-4">
-      <div class="d-flex align-center ga-2 text-body-2 text-medium-emphasis">
+      <div class="d-flex align-center ga-2 text-body-medium text-medium-emphasis">
         <v-icon v-if="icon" :icon="icon" size="18" aria-hidden="true" />
         <span>{{ label }}</span>
       </div>
       <div class="stat-tile-value">{{ value }}</div>
-      <div v-if="sub" class="text-caption text-medium-emphasis">{{ sub }}</div>
+      <div v-if="sub" class="text-body-small text-medium-emphasis">{{ sub }}</div>
     </v-card-text>
   </v-card>
 </template>

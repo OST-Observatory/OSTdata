@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
     base,
     plugins: [
       vue(),
-      vuetify({ autoImport: true }),
+      vuetify({ autoImport: true, styles: { configFile: 'src/styles/vuetify-settings.scss' } }),
     ],
     resolve: {
       alias: {

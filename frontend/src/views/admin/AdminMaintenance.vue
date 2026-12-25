@@ -2,8 +2,8 @@
   <v-container class="py-4 admin-page">
     <header class="d-flex align-center justify-space-between flex-wrap mb-4" style="gap: 12px">
       <div>
-        <h1 class="text-h4 mb-1">Maintenance</h1>
-        <p class="text-body-2 text-medium-emphasis mb-0">
+        <h1 class="text-headline-large mb-1">Maintenance</h1>
+        <p class="text-body-medium text-medium-emphasis mb-0">
           Manual triggers for ingest, cleanup, integrity checks, and site banner.
         </p>
       </div>
@@ -34,14 +34,14 @@
 
     <p
       v-if="health.settings?.DATA_DIRECTORY"
-      class="text-caption text-medium-emphasis mb-3"
+      class="text-body-small text-medium-emphasis mb-3"
     >
       Data directory:
       <code class="maintenance-code">{{ health.settings.DATA_DIRECTORY }}</code>
     </p>
 
     <v-card v-if="canBanner" variant="outlined" class="admin-maint-card">
-      <v-card-title class="maint-section-title text-subtitle-2">
+      <v-card-title class="maint-section-title text-title-small">
         <v-icon icon="mdi-bullhorn-outline" size="18" class="mr-1" />
         Site-wide banner
       </v-card-title>
@@ -84,7 +84,7 @@
     
     <template v-for="section in visibleSections" :key="section.key">
       <v-card variant="outlined" class="admin-maint-card mb-3">
-        <v-card-title class="maint-section-title text-subtitle-2">
+        <v-card-title class="maint-section-title text-title-small">
           <v-icon :icon="section.icon" size="18" class="mr-1" />
           {{ section.title }}
         </v-card-title>
@@ -97,7 +97,7 @@
             >
               <div class="maint-task-head">
                 <v-icon :icon="task.icon" :color="task.color" size="18" />
-                <span class="text-body-2 font-weight-medium">{{ task.title }}</span>
+                <span class="text-body-medium font-weight-medium">{{ task.title }}</span>
                 <v-chip
                   size="x-small"
                   :color="taskStatusColor(periodic[task.periodicKey])"
@@ -116,7 +116,7 @@
                 </v-chip>
               </div>
 
-              <p class="text-caption text-medium-emphasis mb-2 maint-task-desc">
+              <p class="text-body-small text-medium-emphasis mb-2 maint-task-desc">
                 {{ task.description }}
               </p>
 
@@ -290,7 +290,7 @@
 
               <div
                 v-if="periodic[task.periodicKey]?.last_error"
-                class="text-error text-caption mt-1"
+                class="text-error text-body-small mt-1"
               >
                 {{ periodic[task.periodicKey].last_error }}
               </div>
@@ -305,7 +305,7 @@
       variant="outlined"
       class="admin-maint-card mb-3"
     >
-      <v-card-title class="maint-section-title text-subtitle-2 d-flex align-center flex-wrap" style="gap: 8px">
+      <v-card-title class="maint-section-title text-title-small d-flex align-center flex-wrap" style="gap: 8px">
         <v-icon icon="mdi-file-alert-outline" size="18" />
         <span>File integrity</span>
         <v-chip size="x-small" color="error" variant="flat">{{ fileIssueCounts.error }} errors</v-chip>
@@ -341,7 +341,7 @@
         </v-btn>
       </v-card-title>
       <v-card-text class="maint-section-body pt-0">
-        <p class="text-caption text-medium-emphasis mb-2">
+        <p class="text-body-small text-medium-emphasis mb-2">
           Truncated or unreadable files (errors) and non-compliant headers (warnings) found by the last
           check: {{ fileIssueCounts.checked }} of {{ fileIssueCounts.total }} files checked<template
             v-if="periodic.check_data_files?.last_run"
@@ -386,11 +386,11 @@
                     {{ item.level }}
                   </v-chip>
                 </td>
-                <td class="text-caption">
+                <td class="text-body-small">
                   <div class="font-weight-medium">{{ item.file_name }}</div>
                   <div class="text-medium-emphasis file-issue-path">{{ item.path }}</div>
                 </td>
-                <td class="text-caption">
+                <td class="text-body-small">
                   <router-link
                     v-if="item.observation_run"
                     :to="`/observation-runs/${item.observation_run}`"
@@ -400,7 +400,7 @@
                   </router-link>
                   <span v-else>—</span>
                 </td>
-                <td class="text-caption">
+                <td class="text-body-small">
                   <div
                     v-for="(issue, idx) in item.issues"
                     :key="idx"
@@ -409,7 +409,7 @@
                     {{ issue.message }}
                   </div>
                 </td>
-                <td class="text-caption text-medium-emphasis text-no-wrap">
+                <td class="text-body-small text-medium-emphasis text-no-wrap">
                   {{ item.checked_at ? formatRelative(item.checked_at) : '—' }}
                 </td>
               </tr>
@@ -425,7 +425,7 @@
             @update:model-value="loadFileIssues"
           />
         </template>
-        <p v-else class="text-caption text-medium-emphasis mb-0">
+        <p v-else class="text-body-small text-medium-emphasis mb-0">
           No problems found{{ fileIssueCounts.checked ? '' : ' (no files checked yet)' }}.
         </p>
       </v-card-text>
@@ -436,7 +436,7 @@
       variant="outlined"
       class="admin-maint-card mb-3"
     >
-      <v-card-title class="maint-section-title text-subtitle-2 d-flex align-center flex-wrap" style="gap: 8px">
+      <v-card-title class="maint-section-title text-title-small d-flex align-center flex-wrap" style="gap: 8px">
         <v-icon icon="mdi-image-multiple-outline" size="18" />
         <span>Preview cache</span>
         <v-chip size="x-small" variant="flat" color="primary">
@@ -468,7 +468,7 @@
         </v-btn>
       </v-card-title>
       <v-card-text class="maint-section-body pt-0">
-        <p class="text-caption text-medium-emphasis mb-2">
+        <p class="text-body-small text-medium-emphasis mb-2">
           Rendered sky view images and video thumbnails. Sky view images of newly plate-solved files are
           rendered right away<template v-if="!previewCache.prerender"> (switched off: SKY_VIEW_PRERENDER)</template>,
           everything else on first view. No size limit; the cleanup removes previews unused for the given number
@@ -485,10 +485,10 @@
           </thead>
           <tbody>
             <tr v-for="row in previewCacheRows" :key="row.key">
-              <td class="text-caption">{{ row.label }}</td>
-              <td class="text-caption text-right">{{ row.files }}</td>
-              <td class="text-caption text-right">{{ humanBytes(row.bytes || 0) }}</td>
-              <td class="text-caption text-medium-emphasis">
+              <td class="text-body-small">{{ row.label }}</td>
+              <td class="text-body-small text-right">{{ row.files }}</td>
+              <td class="text-body-small text-right">{{ humanBytes(row.bytes || 0) }}</td>
+              <td class="text-body-small text-medium-emphasis">
                 <template v-if="row.oldest">
                   {{ formatRelative(row.oldest) }} / {{ formatRelative(row.newest) }}
                 </template>
@@ -497,7 +497,7 @@
             </tr>
           </tbody>
         </v-table>
-        <p class="text-caption text-medium-emphasis mt-2 mb-0">
+        <p class="text-body-small text-medium-emphasis mt-2 mb-0">
           Free space on the cache volume: {{ previewCache.free_bytes != null ? humanBytes(previewCache.free_bytes) : '—' }}<template
             v-if="periodic.cleanup_preview_cache?.last_run"
           >. Last cleanup {{ formatRelative(periodic.cleanup_preview_cache.last_run, periodic.cleanup_preview_cache.age_seconds) }}<template
@@ -514,7 +514,7 @@
       variant="outlined"
       class="admin-maint-card mb-3"
     >
-      <v-card-title class="maint-section-title text-subtitle-2 d-flex align-center flex-wrap" style="gap: 8px">
+      <v-card-title class="maint-section-title text-title-small d-flex align-center flex-wrap" style="gap: 8px">
         <v-icon icon="mdi-robot-off-outline" size="18" />
         <span>Lab course AI notice</span>
         <v-chip size="x-small" :color="aiNoticeConfig.enabled ? 'success' : 'grey'" variant="flat">
@@ -535,13 +535,13 @@
         </v-btn>
       </v-card-title>
       <v-card-text class="maint-section-body pt-0">
-        <p class="text-caption text-medium-emphasis mb-1">
+        <p class="text-body-small text-medium-emphasis mb-1">
           Spectra observed within the last {{ aiNoticeConfig.days }} days<template v-if="aiNoticeConfig.since">
           (not before {{ aiNoticeConfig.since }})</template> get the FITS keyword <code>AINOTICE</code> on ingest
           or in the daily sync; it is removed again afterwards. Exempting a file removes the keyword right away.
           Settings: <code>AI_NOTICE_*</code> in the environment.
         </p>
-        <p class="text-caption mb-2 ai-notice-text">“{{ aiNoticeConfig.text }}”</p>
+        <p class="text-body-small mb-2 ai-notice-text">“{{ aiNoticeConfig.text }}”</p>
         <div class="d-flex align-center flex-wrap mb-2" style="gap: 8px">
           <v-btn-toggle v-model="aiNoticeStatus" density="compact" variant="outlined" divided mandatory>
             <v-btn value="">All</v-btn>
@@ -583,12 +583,12 @@
                     {{ aiNoticeStatusLabel(item.status) }}
                   </v-chip>
                 </td>
-                <td class="text-caption">
+                <td class="text-body-small">
                   <div class="font-weight-medium">{{ item.file_name }}</div>
                   <div class="text-medium-emphasis file-issue-path">{{ item.path }}</div>
                   <div v-if="item.error" class="text-error">{{ item.error }}</div>
                 </td>
-                <td class="text-caption">
+                <td class="text-body-small">
                   <router-link
                     v-if="item.observation_run"
                     :to="`/observation-runs/${item.observation_run}`"
@@ -598,8 +598,8 @@
                   </router-link>
                   <span v-else>—</span>
                 </td>
-                <td class="text-caption text-no-wrap">{{ item.obs_date || '—' }}</td>
-                <td class="text-caption text-no-wrap">{{ item.expires_at ? item.expires_at.slice(0, 10) : '—' }}</td>
+                <td class="text-body-small text-no-wrap">{{ item.obs_date || '—' }}</td>
+                <td class="text-body-small text-no-wrap">{{ item.expires_at ? item.expires_at.slice(0, 10) : '—' }}</td>
                 <td class="text-right">
                   <v-btn
                     size="small"
@@ -625,7 +625,7 @@
             @update:model-value="loadAiNotice"
           />
         </template>
-        <p v-else class="text-caption text-medium-emphasis mb-0">No affected files.</p>
+        <p v-else class="text-body-small text-medium-emphasis mb-0">No affected files.</p>
       </v-card-text>
     </v-card>
 
@@ -634,7 +634,7 @@
       variant="outlined"
       class="admin-maint-card mb-3"
     >
-      <v-card-title class="maint-section-title text-subtitle-2 d-flex align-center">
+      <v-card-title class="maint-section-title text-title-small d-flex align-center">
         <v-icon icon="mdi-flag-variant-outline" size="18" class="mr-1" />
         <span>Override flags</span>
         <v-spacer />
@@ -648,7 +648,7 @@
         </v-btn>
       </v-card-title>
       <v-card-text class="maint-section-body pt-0">
-        <p class="text-caption text-medium-emphasis mb-2">
+        <p class="text-body-small text-medium-emphasis mb-2">
           Instances with manual override fields. Click a name to open details.
         </p>
         <v-skeleton-loader v-if="loadingOverrideFlags" type="table-row@4" />
@@ -658,7 +658,7 @@
             :key="block.key"
             class="mb-3"
           >
-            <div class="text-caption font-weight-medium mb-1">
+            <div class="text-body-small font-weight-medium mb-1">
               {{ block.title }} ({{ block.count }})
             </div>
             <v-table density="compact" class="maint-flags-table bg-transparent">
@@ -672,8 +672,8 @@
               </thead>
               <tbody>
                 <tr v-for="item in block.items" :key="`${block.key}-${item.id}`">
-                  <td class="text-caption">{{ item.id }}</td>
-                  <td class="text-caption">
+                  <td class="text-body-small">{{ item.id }}</td>
+                  <td class="text-body-small">
                     <router-link
                       v-if="block.linkPrefix"
                       :to="`${block.linkPrefix}${item.id}`"
@@ -715,7 +715,7 @@
             </v-table>
           </div>
         </template>
-        <p v-else class="text-caption text-medium-emphasis mb-0">No override flags set.</p>
+        <p v-else class="text-body-small text-medium-emphasis mb-0">No override flags set.</p>
       </v-card-text>
     </v-card>
 

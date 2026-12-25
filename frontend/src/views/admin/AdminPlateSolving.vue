@@ -1,7 +1,7 @@
 <template>
   <v-container fluid class="py-4">
     <div class="d-flex align-center justify-space-between mb-4">
-      <h1 class="text-h5">Admin · Plate Solving</h1>
+      <h1 class="text-headline-small">Admin · Plate Solving</h1>
       <v-btn color="primary" variant="outlined" prepend-icon="mdi-refresh" :loading="loading" @click="fetchUnsolvedFiles">
         Refresh
       </v-btn>
@@ -12,28 +12,28 @@
       <v-card-text>
         <v-row>
           <v-col cols="12" sm="6" md="3">
-            <div class="text-caption text-medium-emphasis">Total Light Frames</div>
-            <div class="text-h6">{{ stats.total_light || 0 }}</div>
+            <div class="text-body-small text-medium-emphasis">Total Light Frames</div>
+            <div class="text-title-large">{{ stats.total_light || 0 }}</div>
           </v-col>
           <v-col cols="12" sm="6" md="3">
-            <div class="text-caption text-medium-emphasis">Solved</div>
-            <div class="text-h6 text-success">{{ stats.solved || 0 }}</div>
+            <div class="text-body-small text-medium-emphasis">Solved</div>
+            <div class="text-title-large text-success">{{ stats.solved || 0 }}</div>
           </v-col>
           <v-col cols="12" sm="6" md="3">
-            <div class="text-caption text-medium-emphasis">Unsolved</div>
-            <div class="text-h6 text-warning">{{ stats.unsolved || 0 }}</div>
-            <div v-if="stats.exhausted" class="text-caption text-medium-emphasis">
+            <div class="text-body-small text-medium-emphasis">Unsolved</div>
+            <div class="text-title-large text-warning">{{ stats.unsolved || 0 }}</div>
+            <div v-if="stats.exhausted" class="text-body-small text-medium-emphasis">
               {{ stats.exhausted }} failed with all available solvers
             </div>
           </v-col>
           <v-col cols="12" sm="6" md="3">
-            <div class="text-caption text-medium-emphasis">Attempted</div>
-            <div class="text-h6">{{ stats.attempted || 0 }}</div>
+            <div class="text-body-small text-medium-emphasis">Attempted</div>
+            <div class="text-title-large">{{ stats.attempted || 0 }}</div>
           </v-col>
         </v-row>
         <template v-if="stats.solvers?.length">
           <v-divider class="my-3" />
-          <div class="text-caption text-medium-emphasis mb-2">
+          <div class="text-body-small text-medium-emphasis mb-2">
             Solvers (tried in this order; each solver gets one chance per file)
           </div>
           <div
@@ -48,14 +48,14 @@
             >
               {{ idx + 1 }}. {{ solver.name }}
             </v-chip>
-            <span class="text-body-2">
+            <span class="text-body-medium">
               {{ solver.available ? (solver.version ? `version ${solver.version}` : 'available') : 'not available' }}
             </span>
-            <span class="text-caption text-medium-emphasis solver-details">
+            <span class="text-body-small text-medium-emphasis solver-details">
               {{ solver.path }}<template v-if="solver.details"> · {{ solver.details }}</template>
             </span>
             <v-spacer />
-            <span class="text-body-2">
+            <span class="text-body-medium">
               {{ stats.solved_by_tool?.[solver.name] || 0 }} solved ·
               {{ stats.failed_by_tool?.[solver.name] || 0 }} unsolved files failed
             </span>
@@ -100,8 +100,8 @@
                 <v-list-item v-bind="props">
                   <template #title>
                     <div class="d-flex flex-column">
-                      <span>{{ item.raw.name }}</span>
-                      <span class="text-caption text-medium-emphasis">{{ formatDate(item.raw.obs_date) }}</span>
+                      <span>{{ item.name }}</span>
+                      <span class="text-body-small text-medium-emphasis">{{ formatDate(item.obs_date) }}</span>
                     </div>
                   </template>
                 </v-list-item>
@@ -169,7 +169,7 @@
     <!-- Bulk Actions -->
     <v-card class="mb-3" v-if="selectedCount > 0">
       <v-card-text class="d-flex align-center justify-space-between" style="gap: 8px">
-        <div class="text-body-2">
+        <div class="text-body-medium">
           {{ selectedCount }} selected
         </div>
         <div class="d-flex align-center" style="gap: 8px">
@@ -244,14 +244,14 @@
         </template>
 
         <template #item.plate_solve_attempted_at="{ item }">
-          <span v-if="item.plate_solve_attempted_at" class="text-caption">
+          <span v-if="item.plate_solve_attempted_at" class="text-body-small">
             {{ formatDate(item.plate_solve_attempted_at) }}
           </span>
           <span v-else class="text-medium-emphasis">—</span>
         </template>
 
         <template #item.plate_solve_error="{ item }">
-          <span v-if="item.plate_solve_error" class="text-error text-caption">
+          <span v-if="item.plate_solve_error" class="text-error text-body-small">
             {{ truncateError(item.plate_solve_error) }}
           </span>
           <span v-else class="text-medium-emphasis">—</span>
@@ -280,7 +280,7 @@
       <!-- Custom pagination controls -->
       <v-card-actions class="d-flex align-center justify-space-between px-4 py-2">
         <div class="d-flex align-center">
-          <span class="text-body-2 mr-4">Items per page:</span>
+          <span class="text-body-medium mr-4">Items per page:</span>
           <v-select
             v-model="itemsPerPage"
             :items="ITEMS_PER_PAGE_OPTIONS"
@@ -296,7 +296,7 @@
         </div>
 
         <div class="d-flex align-center">
-          <span class="text-body-2 mr-4">
+          <span class="text-body-medium mr-4">
             {{ paginationInfo }}
           </span>
           <v-btn

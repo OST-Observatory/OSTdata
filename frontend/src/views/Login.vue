@@ -1,9 +1,9 @@
 <template>
-  <v-container fluid class="fill-height">
-    <v-row justify="center" align="center">
+  <v-container fluid class="fill-height d-flex align-center flex-wrap">
+    <v-row class="align-center justify-center">
       <v-col cols="12" sm="8" md="6" lg="4">
-        <v-card class="elevation-12">
-          <v-card-title class="text-center text-h4 py-4">
+        <v-card class="elevation-4">
+          <v-card-title class="text-center text-headline-large py-4">
             Login
           </v-card-title>
           
@@ -57,14 +57,14 @@
                 Log in
               </v-btn>
             </v-form>
-            <p class="text-caption text-center text-medium-emphasis mt-4 mb-0">
+            <p class="text-body-small text-center text-medium-emphasis mt-4 mb-0">
               Information on how your data is processed:
               <a href="/static/datenschutz.html#en-data-archive">Privacy policy</a>
             </p>
           </v-card-text>
           
           <v-card-actions class="justify-center pb-4">
-            <p class="text-caption text-center text-medium-emphasis mb-0">
+            <p class="text-body-small text-center text-medium-emphasis mb-0">
               Forgot your password? Observatory accounts are managed centrally &ndash;
               please contact the observatory team.
             </p>
