@@ -477,9 +477,14 @@ const isActive = (base: string) => {
 </script>
 
 <style scoped>
+/* Frosted glass: translucent chrome colour, content scrolling underneath shows through blurred.
+   Sets the bar apart from the page without a border line. 0.78 is the lower limit: over a white
+   card white text is at 4.55:1 (WCAG AA needs 4.5:1); lower values fail in the light theme. */
 .app-bar {
-  box-shadow: var(--v-theme-app-bar-shadow) !important;
-  border-bottom: var(--v-theme-app-bar-border);
+  background-color: rgba(var(--v-theme-chrome), 0.78) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow: none !important;
 }
 
 /* Ensure Vuetify toolbar content inside app bar has right padding */
@@ -609,6 +614,12 @@ a:hover {
 
 .breadcrumbs-appbar :deep(.v-breadcrumbs-item) {
   color: rgb(var(--v-theme-on-chrome)) !important;
+}
+
+/* Current page is rendered as a disabled item; Vuetify's disabled opacity dims it below 3:1 on the
+   translucent app bar. Show it at full contrast; it is marked by not being a link (aria-current). */
+.breadcrumbs-appbar :deep(.v-breadcrumbs-item--disabled) {
+  opacity: 1;
 }
 
 /* Desktop primary nav layout and responsive spacing */
