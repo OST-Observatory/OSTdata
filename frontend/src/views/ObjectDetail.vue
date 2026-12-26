@@ -2669,7 +2669,7 @@ watch(object, (val) => {
 }
 
 .uniform-height {
-  height: 340px;
+  height: 330px; /* fits the list without scrolling (Vuetify 4 list items; was 340px with Vuetify 3) */
   display: flex;
   flex-direction: column;
 }

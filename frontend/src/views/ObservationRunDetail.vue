@@ -2227,7 +2227,7 @@ const binningOptions = computed(() => {
 }
 
 .uniform-height {
-  height: 260px;
+  height: 246px; /* fits the list without scrolling (Vuetify 4 list items; was 260px with Vuetify 3) */
   display: flex;
   flex-direction: column;
 }
