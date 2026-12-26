@@ -22,6 +22,12 @@ const applyFocusRingStyle = () => {
     outline: 2px solid rgba(var(--v-theme-primary), 0.9);
     outline-offset: 2px;
   }
+  /* Vuetify fields show focus on their own field outline. Vuetify 4 puts its "outline: none" for the
+     inner <input> into a cascade layer, which the unlayered ring above would override. */
+  .v-field input:focus-visible,
+  .v-field textarea:focus-visible {
+    outline: none;
+  }
   .nav-btn:focus-visible {
     box-shadow: 0 0 0 3px rgba(255,255,255,0.85) inset, 0 0 0 2px rgba(0,0,0,0.3);
   }
