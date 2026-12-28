@@ -1,131 +1,97 @@
 <template>
   <v-container fluid class="runs">
-      <div class="d-flex align-center justify-space-between mb-4 header-bar">
-        <h1 class="text-headline-large">Observation Runs</h1>
-        <div class="d-flex align-center" style="gap: 8px">
-          <div class="d-inline-block">
-            <v-btn
-              variant="outlined"
-              color="primary"
-              prepend-icon="mdi-eye"
-              :disabled="!selected.length || !canPublish || (!!bulkBusy && bulkBusy !== 'publish')"
-              :loading="bulkBusy === 'publish'"
-              :size="isMobile ? 'default' : undefined"
-              @click="bulkPublish(true)"
-            >
-              <span class="btn-label">Publish ({{ selected.length }})</span>
-            </v-btn>
-            <v-tooltip v-if="!canPublish || !selected.length" activator="parent" location="top">
-              {{ !selected.length ? 'Select runs first' : 'No permission' }}
-            </v-tooltip>
-          </div>
-          <div class="d-inline-block">
-            <v-btn
-              variant="outlined"
-              color="secondary"
-              prepend-icon="mdi-eye-off"
-              :disabled="!selected.length || !canPublish || (!!bulkBusy && bulkBusy !== 'unpublish')"
-              :loading="bulkBusy === 'unpublish'"
-              :size="isMobile ? 'default' : undefined"
-              @click="bulkPublish(false)"
-            >
-              <span class="btn-label">Unpublish ({{ selected.length }})</span>
-            </v-btn>
-            <v-tooltip v-if="!canPublish || !selected.length" activator="parent" location="top">
-              {{ !selected.length ? 'Select runs first' : 'No permission' }}
-            </v-tooltip>
-          </div>
-        </div>
-      </div>
+      <h1 class="text-headline-large mb-4">Observation Runs</h1>
 
-      <!-- Filters -->
-      <v-card class="mb-4">
-        <v-card-text>
-          <v-row>
-            <v-col cols="12" sm="4">
-              <v-text-field
-                v-model="search"
-                label="Search runs"
-                prepend-inner-icon="mdi-magnify"
-                single-line
-                hide-details
-                density="comfortable"
-                variant="outlined"
-              ></v-text-field>
-            </v-col>
-            <v-col cols="12" sm="4">
-              <v-select
-                v-model="selectedStatus"
-                :items="statusItems"
-                item-title="title"
-                item-value="value"
-                label="Status"
-                prepend-inner-icon="mdi-filter"
-                single-line
-                hide-details
-                density="comfortable"
-                variant="outlined"
-                clearable
-              ></v-select>
-            </v-col>
-            <v-col cols="12" sm="4">
-              <v-text-field
-                v-model="objectFilter"
-                label="Filter by object name"
-                prepend-inner-icon="mdi-star"
-                single-line
-                hide-details
-                density="comfortable"
-                variant="outlined"
-                clearable
-              ></v-text-field>
-            </v-col>
-          </v-row>
-          <v-row>
-            <v-col cols="12" sm="6">
-              <v-select
-                v-model="photometryFilter"
-                :items="boolFilterItems"
-                item-title="title"
-                item-value="value"
-                label="Photometry"
-                prepend-inner-icon="mdi-weather-sunny"
-                hide-details
-                density="comfortable"
-                variant="outlined"
-                clearable
-              ></v-select>
-            </v-col>
-            <v-col cols="12" sm="6">
-              <v-select
-                v-model="spectroscopyFilter"
-                :items="boolFilterItems"
-                item-title="title"
-                item-value="value"
-                label="Spectroscopy"
-                prepend-inner-icon="mdi-chart-bell-curve"
-                hide-details
-                density="comfortable"
-                variant="outlined"
-                clearable
-              ></v-select>
-            </v-col>
-          </v-row>
-          <v-row>
-            <v-col cols="12">
-              <v-btn
-                variant="text"
-                color="secondary"
-                prepend-icon="mdi-filter-remove"
-                @click="resetFilters"
-                block
-              >
-                Reset filters
-              </v-btn>
-            </v-col>
-            </v-row>
-        </v-card-text>
-      </v-card>
+      <!-- Search + collapsible filters; active filters as removable chips -->
+      <FilterBar v-model:expanded="filtersOpen" :chips="activeFilterChips" @remove="removeFilter" @reset="resetFilters">
+        <template #search>
+          <v-text-field
+            v-model="search"
+            label="Search runs"
+            prepend-inner-icon="mdi-magnify"
+            single-line
+            hide-details
+            clearable
+            density="comfortable"
+            variant="outlined"
+          ></v-text-field>
+        </template>
+
+        <v-row density="compact">
+          <v-col cols="12" sm="6" md="3">
+            <v-text-field
+              v-model="objectFilter"
+              label="Object name"
+              prepend-inner-icon="mdi-star"
+              hide-details
+              density="comfortable"
+              variant="outlined"
+              clearable
+            ></v-text-field>
+          </v-col>
+          <v-col cols="12" sm="6" md="3">
+            <v-select
+              v-model="selectedStatus"
+              :items="statusItems"
+              item-title="title"
+              item-value="value"
+              label="Status"
+              prepend-inner-icon="mdi-progress-check"
+              hide-details
+              density="comfortable"
+              variant="outlined"
+              clearable
+            ></v-select>
+          </v-col>
+          <v-col cols="6" md="3">
+            <v-select
+              v-model="photometryFilter"
+              :items="boolFilterItems"
+              item-title="title"
+              item-value="value"
+              label="Photometry"
+              prepend-inner-icon="mdi-weather-sunny"
+              hide-details
+              density="comfortable"
+              variant="outlined"
+              clearable
+            ></v-select>
+          </v-col>
+          <v-col cols="6" md="3">
+            <v-select
+              v-model="spectroscopyFilter"
+              :items="boolFilterItems"
+              item-title="title"
+              item-value="value"
+              label="Spectroscopy"
+              prepend-inner-icon="mdi-chart-bell-curve"
+              hide-details
+              density="comfortable"
+              variant="outlined"
+              clearable
+            ></v-select>
+          </v-col>
+        </v-row>
+      </FilterBar>
+
+      <!-- Bulk actions, only while runs are selected -->
+      <BulkActionBar v-if="canPublish" :count="selected.length" @clear="selected = []">
+        <v-btn
+          variant="flat"
+          color="primary"
+          prepend-icon="mdi-eye"
+          :disabled="!!bulkBusy && bulkBusy !== 'publish'"
+          :loading="bulkBusy === 'publish'"
+          @click="bulkPublish(true)"
+        >Publish</v-btn>
+        <v-btn
+          variant="outlined"
+          prepend-icon="mdi-eye-off"
+          :disabled="!!bulkBusy && bulkBusy !== 'unpublish'"
+          :loading="bulkBusy === 'unpublish'"
+          @click="bulkPublish(false)"
+        >Unpublish</v-btn>
+      </BulkActionBar>
 
       <!-- Error state -->
       <v-alert v-if="error" type="error" variant="tonal" class="mb-3">{{ error }}</v-alert>
@@ -141,7 +107,7 @@
           :sort-by="tableSort"
           @update:sort-by="handleSort"
           hide-default-footer
-          show-select
+          :show-select="canPublish"
           select-strategy="page"
           return-object
           item-key="pk"
@@ -507,7 +473,6 @@
 <script setup>
 import { ITEMS_PER_PAGE_OPTIONS } from '@/utils/pagination'
 import { ref, computed, onMounted, watch } from 'vue'
-import { useDisplay } from 'vuetify'
 import { api } from '@/services/api'
 import { formatDateTime, jdToDate } from '@/utils/datetime'
 import { getStatusColor } from '@/utils/status'
@@ -520,6 +485,8 @@ import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import TagChip from '@/components/ui/TagChip.vue'
 import FilterChip from '@/components/ui/FilterChip.vue'
+import FilterBar from '@/components/ui/FilterBar.vue'
+import BulkActionBar from '@/components/ui/BulkActionBar.vue'
 import { confirmAction } from '@/composables/useConfirm'
 
 const runs = ref([])
@@ -537,8 +504,6 @@ const photometryFilter = ref(null)
 const spectroscopyFilter = ref(null)
 const notify = useNotifyStore()
 const authStore = useAuthStore()
-const display = useDisplay()
-const isMobile = computed(() => display.mdAndDown.value)
 const canReEvaluateRun = computed(() => authStore.hasPerm('acl_run_datafiles_bulk_admin'))
 const canEditRun = computed(() => authStore.hasPerm('users.acl_runs_edit') || authStore.hasPerm('acl_runs_edit'))
 const canPublish = computed(() => authStore.hasPerm('users.acl_runs_publish') || authStore.hasPerm('acl_runs_publish'))
@@ -702,6 +667,32 @@ const handlePageChange = (newPage) => {
 const handleItemsPerPageChange = () => {
   currentPage.value = 1
   syncQueryAndFetch()
+}
+
+// Filter panel open state; active filters are listed as chips below the search field
+const filtersOpen = ref(false)
+const activeFilterChips = computed(() => {
+  const chips = []
+  const yesNo = (v) => (v ? 'Yes' : 'No')
+  if (objectFilter.value) chips.push({ key: 'object', label: `Object: ${objectFilter.value}` })
+  if (selectedStatus.value) {
+    const st = statusItems.find(i => i.value === selectedStatus.value)
+    chips.push({ key: 'status', label: `Status: ${st?.title || selectedStatus.value}` })
+  }
+  if (photometryFilter.value !== null && photometryFilter.value !== undefined) {
+    chips.push({ key: 'phot', label: `Photometry: ${yesNo(photometryFilter.value)}` })
+  }
+  if (spectroscopyFilter.value !== null && spectroscopyFilter.value !== undefined) {
+    chips.push({ key: 'spec', label: `Spectroscopy: ${yesNo(spectroscopyFilter.value)}` })
+  }
+  return chips
+})
+
+const removeFilter = (key) => {
+  if (key === 'object') objectFilter.value = ''
+  else if (key === 'status') selectedStatus.value = null
+  else if (key === 'phot') photometryFilter.value = null
+  else if (key === 'spec') spectroscopyFilter.value = null
 }
 
 const resetFilters = () => {
@@ -976,19 +967,6 @@ watch(runs, (val) => {
 <style scoped>
 .runs {
   padding: 20px 0;
-}
-
-/* Allow title + actions to wrap on small widths */
-.header-bar {
-  flex-wrap: wrap;
-  row-gap: 8px;
-}
-
-/* Hide long button labels on small screens to keep action buttons compact */
-@media (max-width: 540px) {
-  .runs .btn-label {
-    display: none;
-  }
 }
 
 .items-per-page-select {

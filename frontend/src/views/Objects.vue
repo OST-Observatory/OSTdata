@@ -1,271 +1,206 @@
 <template>
   <v-container fluid class="objects">
-      <!-- Header with title -->
-      <!-- flex-wrap: on narrow screens the bulk action buttons move below the title instead of being cut off -->
-      <div class="d-flex flex-wrap align-center justify-space-between ga-2 mb-4">
-        <h1 class="text-headline-large">Objects</h1>
-        <div class="d-flex flex-wrap align-center" style="gap: 8px" v-if="canAdmin">
-          <div class="d-inline-block">
-            <v-tooltip :text="(!canPublish || !selected.length) ? (!selected.length ? 'Select objects first' : 'No permission') : 'Publish selected objects'" location="top">
-              <template #activator="{ props }">
-                <v-btn
-                  v-bind="props"
-                  variant="outlined"
-                  color="primary"
-                  prepend-icon="mdi-eye"
-                  :disabled="!selected.length || !canPublish || (!!bulkBusy && bulkBusy !== 'publish')"
-                  :loading="bulkBusy === 'publish'"
-                  @click="bulkPublishObjects(true)"
-                >Publish ({{ selected.length }})</v-btn>
-              </template>
-            </v-tooltip>
-          </div>
-          <div class="d-inline-block">
-            <v-tooltip :text="(!canPublish || !selected.length) ? (!selected.length ? 'Select objects first' : 'No permission') : 'Unpublish selected objects'" location="top">
-              <template #activator="{ props }">
-                <v-btn
-                  v-bind="props"
-                  variant="outlined"
-                  color="secondary"
-                  prepend-icon="mdi-eye-off"
-                  :disabled="!selected.length || !canPublish || (!!bulkBusy && bulkBusy !== 'unpublish')"
-                  :loading="bulkBusy === 'unpublish'"
-                  @click="bulkPublishObjects(false)"
-                >Unpublish ({{ selected.length }})</v-btn>
-              </template>
-            </v-tooltip>
-          </div>
-          <div class="d-inline-block">
-            <v-tooltip :text="(selected.length < 2 || !canMerge) ? (selected.length < 2 ? 'Select at least two objects' : 'No permission') : 'Merge selected objects into one'" location="top">
-              <template #activator="{ props }">
-                <v-btn
-                  v-bind="props"
-                  variant="outlined"
-                  color="warning"
-                  prepend-icon="mdi-merge"
-                  :disabled="selected.length < 2 || !canMerge"
-                  @click="openMergeDialog"
-                >Merge ({{ selected.length }})</v-btn>
-              </template>
-            </v-tooltip>
-          </div>
-        </div>
-      </div>
+      <h1 class="text-headline-large mb-4">Objects</h1>
 
-      <!-- Search and filter bar -->
-      <v-card class="mb-4">
-        <v-card-text>
-          <v-row>
-            <v-col cols="12" sm="4">
+      <!-- Search + collapsible filters; active filters as removable chips -->
+      <FilterBar v-model:expanded="filtersOpen" :chips="activeFilterChips" @remove="removeFilter" @reset="resetFilters">
+        <template #search>
+          <v-text-field
+            v-model="search"
+            label="Search objects (name or alias)"
+            prepend-inner-icon="mdi-magnify"
+            single-line
+            hide-details
+            clearable
+            density="comfortable"
+            variant="outlined"
+          ></v-text-field>
+        </template>
+
+        <v-row density="compact">
+          <v-col cols="12" sm="6" md="4">
+            <v-select
+              v-model="selectedType"
+              :items="objectTypes"
+              item-title="title"
+              item-value="value"
+              label="Object Type"
+              prepend-inner-icon="mdi-shape-outline"
+              hide-details
+              clearable
+              density="comfortable"
+              variant="outlined"
+            ></v-select>
+          </v-col>
+          <v-col cols="12" sm="6" md="4">
+            <v-autocomplete
+              v-model="selectedRun"
+              :items="observationRuns"
+              :item-title="runTitle"
+              item-value="pk"
+              label="Observation Run"
+              prepend-inner-icon="mdi-telescope"
+              hide-details
+              density="comfortable"
+              variant="outlined"
+              :loading="loadingRuns"
+              :custom-filter="searchFilter"
+              clearable
+              return-object
+            ></v-autocomplete>
+          </v-col>
+          <v-col cols="6" md="2">
+            <v-text-field
+              v-model.number="nLightMin"
+              type="number"
+              label="Lights min"
+              hide-details
+              density="comfortable"
+              variant="outlined"
+              clearable
+            ></v-text-field>
+          </v-col>
+          <v-col cols="6" md="2">
+            <v-text-field
+              v-model.number="nLightMax"
+              type="number"
+              label="Lights max"
+              hide-details
+              density="comfortable"
+              variant="outlined"
+              clearable
+            ></v-text-field>
+          </v-col>
+          <v-col cols="6">
+            <v-select
+              v-model="photometryFilter"
+              :items="boolFilterItems"
+              item-title="title"
+              item-value="value"
+              label="Photometry"
+              prepend-inner-icon="mdi-weather-sunny"
+              hide-details
+              density="comfortable"
+              variant="outlined"
+              clearable
+            ></v-select>
+          </v-col>
+          <v-col cols="6">
+            <v-select
+              v-model="spectroscopyFilter"
+              :items="boolFilterItems"
+              item-title="title"
+              item-value="value"
+              label="Spectroscopy"
+              prepend-inner-icon="mdi-chart-bell-curve"
+              hide-details
+              density="comfortable"
+              variant="outlined"
+              clearable
+            ></v-select>
+          </v-col>
+        </v-row>
+
+        <!-- Cone search -->
+        <fieldset class="coordinate-filter mt-4">
+          <legend class="coordinate-filter-title">
+            <v-icon size="small" class="mr-1" aria-hidden="true">mdi-crosshairs-gps</v-icon>
+            Coordinates
+          </legend>
+          <v-row density="compact" align="center">
+            <v-col cols="6" md="3">
               <v-text-field
-                v-model="search"
-                label="Search objects (name or alias)"
-                prepend-inner-icon="mdi-magnify"
-                single-line
-                hide-details
+                v-model="ra"
+                label="RA"
                 density="comfortable"
                 variant="outlined"
+                hide-details
+                placeholder="HH:MM:SS"
+                :rules="raRules"
+                autocomplete="off"
+                inputmode="text"
               ></v-text-field>
             </v-col>
-            <v-col cols="12" sm="4">
-              <v-select
-                v-model="selectedType"
-                :items="objectTypes"
-                item-title="title"
-                item-value="value"
-                label="Object Type"
-                prepend-inner-icon="mdi-filter"
-                single-line
-                hide-details
-                density="comfortable"
-                variant="outlined"
-              ></v-select>
-            </v-col>
-            <v-col cols="12" sm="4">
-              <v-autocomplete
-                v-model="selectedRun"
-                :items="observationRuns"
-                item-title="name"
-                item-value="pk"
-                label="Observation Run"
-                prepend-inner-icon="mdi-telescope"
-                single-line
-                hide-details
-                density="comfortable"
-                variant="outlined"
-                :loading="loadingRuns"
-                :custom-filter="searchFilter"
-                clearable
-                return-object
-              >
-              </v-autocomplete>
-            </v-col>
-          </v-row>
-          <v-row class="mt-2">
-            <v-col cols="12" sm="6">
+            <v-col cols="6" md="3">
               <v-text-field
-                v-model.number="nLightMin"
+                v-model="dec"
+                label="Dec"
+                density="comfortable"
+                variant="outlined"
+                hide-details
+                placeholder="DD:MM:SS"
+                :rules="decRules"
+                autocomplete="off"
+                inputmode="text"
+              ></v-text-field>
+            </v-col>
+            <v-col cols="6" md="2">
+              <v-text-field
+                v-model="radius"
+                label="Radius"
+                density="comfortable"
+                variant="outlined"
+                hide-details
                 type="number"
-                label="Lights min"
-                prepend-inner-icon="mdi-brightness-5"
-                single-line
-                hide-details
-                density="comfortable"
-                variant="outlined"
-                clearable
+                :rules="radiusRules"
+                autocomplete="off"
+                inputmode="decimal"
               ></v-text-field>
             </v-col>
-            <v-col cols="12" sm="6">
-              <v-text-field
-                v-model.number="nLightMax"
-                type="number"
-                label="Lights max"
-                prepend-inner-icon="mdi-brightness-7"
-                single-line
-                hide-details
-                density="comfortable"
-                variant="outlined"
-                clearable
-              ></v-text-field>
-            </v-col>
-          </v-row>
-          <v-row>
-            <v-col cols="12" sm="6">
+            <v-col cols="6" md="2">
               <v-select
-                v-model="photometryFilter"
-                :items="boolFilterItems"
-                item-title="title"
-                item-value="value"
-                label="Photometry"
-                prepend-inner-icon="mdi-weather-sunny"
-                hide-details
+                v-model="radiusUnit"
+                :items="['arcsec', 'arcmin', 'deg']"
+                label="Unit"
                 density="comfortable"
                 variant="outlined"
-                clearable
+                hide-details
               ></v-select>
             </v-col>
-            <v-col cols="12" sm="6">
-              <v-select
-                v-model="spectroscopyFilter"
-                :items="boolFilterItems"
-                item-title="title"
-                item-value="value"
-                label="Spectroscopy"
-                prepend-inner-icon="mdi-chart-bell-curve"
-                hide-details
-                density="comfortable"
-                variant="outlined"
-                clearable
-              ></v-select>
+            <v-col cols="12" md="2">
+              <v-btn
+                block
+                color="primary"
+                variant="flat"
+                :disabled="!ra || !dec || !radius"
+                prepend-icon="mdi-filter-check"
+                @click="applyCoordinateFilter"
+              >Apply</v-btn>
             </v-col>
           </v-row>
-          <v-row>
-            <v-col cols="12">
-              <v-card variant="outlined" class="pa-2 coordinate-filter" role="group" aria-labelledby="coord-title">
-                <v-card-title class="text-body-large d-flex align-center coordinate-filter-title">
-                  <v-icon class="mr-2" aria-hidden="true">mdi-crosshairs-gps</v-icon>
-                  <span id="coord-title">Coordinates</span>
-                </v-card-title>
-                <v-card-text>
-                  <v-row>
-                    <v-col cols="12" sm="4">
-                      <v-text-field
-                        v-model="ra"
-                        label="RA"
-                        density="comfortable"
-                        variant="outlined"
-                        hide-details
-                        placeholder="HH:MM:SS"
-                        prepend-inner-icon="mdi-alpha-r-circle"
-                        :rules="raRules"
-                        autocomplete="off"
-                        inputmode="text"
-                      ></v-text-field>
-                    </v-col>
-                    <v-col cols="12" sm="4">
-                      <v-text-field
-                        v-model="dec"
-                        label="Dec"
-                        density="comfortable"
-                        variant="outlined"
-                        hide-details
-                        placeholder="DD:MM:SS"
-                        prepend-inner-icon="mdi-alpha-d-circle"
-                        :rules="decRules"
-                        autocomplete="off"
-                        inputmode="text"
-                      ></v-text-field>
-                    </v-col>
-                    <v-col cols="12" sm="4">
-                      <v-row>
-                        <v-col cols="8" sm="7" xs="8">
-                          <v-text-field
-                            v-model="radius"
-                            label="Radius"
-                            density="comfortable"
-                            variant="outlined"
-                            hide-details
-                            type="number"
-                            prepend-inner-icon="mdi-ruler"
-                            :rules="radiusRules"
-                            autocomplete="off"
-                            inputmode="decimal"
-                          ></v-text-field>
-                        </v-col>
-                        <v-col cols="4" sm="5" xs="4">
-                          <v-select
-                            v-model="radiusUnit"
-                            :items="['arcsec', 'arcmin', 'deg']"
-                            density="comfortable"
-                            variant="outlined"
-                            hide-details
-                            autocomplete="off"
-                          ></v-select>
-                        </v-col>
-                      </v-row>
-                    </v-col>
-                  </v-row>
-                  <v-row class="mt-2">
-                    <v-col cols="12">
-                      <v-tooltip :text="(!ra || !dec || !radius) ? 'Enter RA, Dec and radius first' : 'Apply coordinate filter'" location="top">
-                        <template #activator="{ props }">
-                          <v-btn
-                            v-bind="props"
-                            block
-                            color="primary"
-                            variant="flat"
-                            @click="applyCoordinateFilter"
-                            :disabled="!ra || !dec || !radius"
-                            prepend-icon="mdi-filter-check"
-                          >
-                            Apply coordinate filter
-                          </v-btn>
-                        </template>
-                      </v-tooltip>
-                    </v-col>
-                    <v-col cols="12" class="mt-1">
-                      <v-tooltip text="Reset all filters" location="top">
-                        <template #activator="{ props }">
-                          <v-btn
-                            v-bind="props"
-                            block
-                            variant="text"
-                            color="secondary"
-                            @click="resetFilters"
-                            prepend-icon="mdi-filter-remove"
-                          >
-                            Reset filters
-                          </v-btn>
-                        </template>
-                      </v-tooltip>
-                    </v-col>
-                  </v-row>
-                </v-card-text>
-              </v-card>
-            </v-col>
-          </v-row>
-        </v-card-text>
-      </v-card>
+        </fieldset>
+      </FilterBar>
+
+      <!-- Bulk actions, only while objects are selected -->
+      <BulkActionBar v-if="canAdmin" :count="selected.length" @clear="selected = []">
+        <v-btn
+          v-if="canPublish"
+          variant="flat"
+          color="primary"
+          prepend-icon="mdi-eye"
+          :disabled="!!bulkBusy && bulkBusy !== 'publish'"
+          :loading="bulkBusy === 'publish'"
+          @click="bulkPublishObjects(true)"
+        >Publish</v-btn>
+        <v-btn
+          v-if="canPublish"
+          variant="outlined"
+          prepend-icon="mdi-eye-off"
+          :disabled="!!bulkBusy && bulkBusy !== 'unpublish'"
+          :loading="bulkBusy === 'unpublish'"
+          @click="bulkPublishObjects(false)"
+        >Unpublish</v-btn>
+        <span v-if="canMerge" class="d-inline-block">
+          <v-btn
+            variant="outlined"
+            color="warning"
+            prepend-icon="mdi-merge"
+            :disabled="selected.length < 2"
+            @click="openMergeDialog"
+          >Merge</v-btn>
+          <v-tooltip v-if="selected.length < 2" activator="parent" location="top">Select at least two objects</v-tooltip>
+        </span>
+      </BulkActionBar>
 
       <!-- Error state -->
       <v-alert v-if="objectsError" type="error" variant="tonal" class="mb-3">{{ objectsError }}</v-alert>
@@ -281,7 +216,7 @@
           :sort-by="[{ key: sortBy.replace('-', ''), order: sortBy.startsWith('-') ? 'desc' : 'asc' }]"
           @update:sort-by="handleSort"
           hide-default-footer
-          show-select
+          :show-select="canAdmin"
           select-strategy="page"
           return-object
           item-key="pk"
@@ -669,6 +604,8 @@ import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import TagChip from '@/components/ui/TagChip.vue'
 import FilterChip from '@/components/ui/FilterChip.vue'
+import FilterBar from '@/components/ui/FilterBar.vue'
+import BulkActionBar from '@/components/ui/BulkActionBar.vue'
 import { searchFilter } from '@/utils/search'
 import { formatDuration, spectrographColor, spectrographLabel } from '@/constants/classification'
 import { confirmAction } from '@/composables/useConfirm'
@@ -997,10 +934,54 @@ const applyCoordinateFilter = () => {
   syncQueryAndFetch()
 }
 
+// A run restored from the URL only has its pk until the run names are loaded
+const runTitle = (run) => observationRuns.value.find(r => String(r.pk) === String(run?.pk))?.name || run?.name || ''
+
+// Filter panel open state; active filters are listed as chips below the search field
+const filtersOpen = ref(false)
+const isSet = (v) => v !== null && v !== undefined && v !== ''
+const yesNo = (v) => (v ? 'Yes' : 'No')
+const activeFilterChips = computed(() => {
+  const chips = []
+  if (selectedType.value) {
+    const t = objectTypes.find(o => o.value === selectedType.value)
+    chips.push({ key: 'type', label: `Type: ${t?.title || selectedType.value}` })
+  }
+  if (selectedRun.value) chips.push({ key: 'run', label: `Run: ${runTitle(selectedRun.value)}` })
+  if (isSet(nLightMin.value)) chips.push({ key: 'nlmin', label: `Lights ≥ ${nLightMin.value}` })
+  if (isSet(nLightMax.value)) chips.push({ key: 'nlmax', label: `Lights ≤ ${nLightMax.value}` })
+  if (isSet(photometryFilter.value)) chips.push({ key: 'phot', label: `Photometry: ${yesNo(photometryFilter.value)}` })
+  if (isSet(spectroscopyFilter.value)) chips.push({ key: 'spec', label: `Spectroscopy: ${yesNo(spectroscopyFilter.value)}` })
+  if (ra.value && dec.value && radius.value) {
+    chips.push({ key: 'coords', label: `Within ${radius.value} ${radiusUnit.value} of ${ra.value} ${dec.value}` })
+  }
+  return chips
+})
+
+const removeFilter = (key) => {
+  if (key === 'q') search.value = ''
+  else if (key === 'type') selectedType.value = null
+  else if (key === 'run') selectedRun.value = null
+  else if (key === 'nlmin') nLightMin.value = null
+  else if (key === 'nlmax') nLightMax.value = null
+  else if (key === 'phot') photometryFilter.value = null
+  else if (key === 'spec') spectroscopyFilter.value = null
+  else if (key === 'coords') {
+    ra.value = ''
+    dec.value = ''
+    radius.value = ''
+  }
+  currentPage.value = 1
+}
+
 const resetFilters = () => {
   search.value = ''
   selectedType.value = null
   selectedRun.value = null
+  photometryFilter.value = null
+  spectroscopyFilter.value = null
+  nLightMin.value = null
+  nLightMax.value = null
   ra.value = ''
   dec.value = ''
   radius.value = ''
@@ -1308,13 +1289,17 @@ const saveEdit = async () => {
 }
 
 .coordinate-filter {
-  /* border-color: rgba(0, 0, 0, 0.12) !important; */
-  border-color: rgba(185, 188, 194, 1) !important;
-  box-shadow: 0 0 0 rgba(0, 0, 0, 0.1) !important;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 8px;
+  padding: 4px 12px 12px;
 }
 
 .coordinate-filter-title {
-  color: rgba(144, 150, 159, 1) !important;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  font-size: 0.875rem;
+  color: rgba(var(--v-theme-on-surface), 0.78);
 }
 
 /* Responsive wrapping for action bar */

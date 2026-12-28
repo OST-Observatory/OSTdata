@@ -28,107 +28,89 @@
 
     <SpectrographSuggestionPanel v-if="activePreset === 'spectrograph_suggestions' && canSpectrograph" ref="suggestionPanel" />
 
-    <!-- Collapsible Filters -->
-    <v-card class="mb-3">
-      <v-expansion-panels variant="accordion">
-        <v-expansion-panel>
-          <v-expansion-panel-title>Filters</v-expansion-panel-title>
-          <v-expansion-panel-text>
-            <v-row>
-              <v-col cols="12" md="4">
-                <v-expansion-panels variant="accordion" class="mb-2">
-                  <v-expansion-panel>
-                    <v-expansion-panel-title density="compact">File & Run</v-expansion-panel-title>
-                    <v-expansion-panel-text>
-                      <v-autocomplete
-                        v-model="filters.observation_run_name"
-                        :items="observationRuns"
-                        item-title="name"
-                        item-value="name"
-                        :custom-filter="searchFilter"
-                        :loading="loadingRuns"
-                        :no-data-text="loadingRuns ? 'Loading observation runs …' : 'No matching observation run'"
-                        label="Observation Run"
-                        density="comfortable"
-                        variant="outlined"
-                        hide-details
-                        clearable
-                        class="mb-2"
-                      />
-                      <v-text-field v-model="filters.file_name" label="File Name" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                      <v-text-field v-model="filters.file_type" label="File Type" density="comfortable" variant="outlined" hide-details clearable />
-                    </v-expansion-panel-text>
-                  </v-expansion-panel>
-                </v-expansion-panels>
-              </v-col>
-              <v-col cols="12" md="4">
-                <v-expansion-panels variant="accordion" class="mb-2">
-                  <v-expansion-panel>
-                    <v-expansion-panel-title density="compact">Exposure & Type</v-expansion-panel-title>
-                    <v-expansion-panel-text>
-                      <v-select v-model="filters.effective_exposure_type" :items="exposureTypeItems" item-title="label" item-value="value" label="Effective Type" density="comfortable" variant="outlined" hide-details clearable multiple chips class="mb-2" />
-                      <v-select v-model="filters.exposure_type" :items="exposureTypeItems" item-title="label" item-value="value" label="Exposure Type (Header)" density="comfortable" variant="outlined" hide-details clearable multiple chips class="mb-2" />
-                      <v-select v-model="filters.exposure_type_ml" :items="exposureTypeItems" item-title="label" item-value="value" label="Exposure Type (Classifier)" density="comfortable" variant="outlined" hide-details clearable multiple chips class="mb-2" />
-                      <v-select v-model="filters.exposure_type_user" :items="exposureTypeItems" item-title="label" item-value="value" label="Exposure Type (Manual)" density="comfortable" variant="outlined" hide-details clearable multiple chips class="mb-2" />
-                      <v-select v-model="filters.has_user_type" :items="yesNoItems" item-title="title" item-value="value" label="Has Manual Exposure Type" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                      <v-select v-model="filters.exposure_disagreement" :items="yesNoItems" item-title="title" item-value="value" label="Header ≠ Classifier" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                      <v-select v-model="filters.ml_abstained" :items="yesNoItems" item-title="title" item-value="value" label="Classifier Abstained" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                      <v-text-field v-model.number="filters.exptime_min" label="Exp. Time Min" type="number" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                      <v-text-field v-model.number="filters.exptime_max" label="Exp. Time Max" type="number" density="comfortable" variant="outlined" hide-details clearable />
-                    </v-expansion-panel-text>
-                  </v-expansion-panel>
-                </v-expansion-panels>
-              </v-col>
-              <v-col cols="12" md="4">
-                <v-expansion-panels variant="accordion" class="mb-2">
-                  <v-expansion-panel>
-                    <v-expansion-panel-title density="compact">Instrument, Target & More</v-expansion-panel-title>
-                    <v-expansion-panel-text>
-                      <v-text-field v-model="filters.instrument" label="Instrument" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                      <v-select v-model="filters.image_filter" :items="filterNameItems" item-title="title" item-value="value" label="Filter" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                      <v-text-field v-model="filters.telescope" label="Telescope" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                      <v-text-field v-model="filters.main_target" label="Main Target" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                      <v-select v-model="filters.spectroscopy" :items="[{ title: 'Yes', value: true }, { title: 'No', value: false }]" item-title="title" item-value="value" label="Spectroscopy" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                      <v-select v-model="filters.spectrograph" :items="spectrographItems" item-title="label" item-value="value" label="Spectrograph" density="comfortable" variant="outlined" hide-details clearable multiple chips class="mb-2" />
-                      <v-select v-model="filters.spectrograph_override" :items="yesNoItems" item-title="title" item-value="value" label="Spectrograph Set Manually" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                      <v-select v-model="filters.has_spectrograph_suggestion" :items="suggestionFilterItems" item-title="title" item-value="value" label="Open Spectrograph Suggestion" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                      <v-select v-model="filters.quality_flag" :items="qualityFlagItems" item-title="label" item-value="value" label="Image Quality" density="comfortable" variant="outlined" hide-details clearable multiple chips class="mb-2" />
-                      <v-select v-model="filters.invalid_combination" :items="yesNoItems" item-title="title" item-value="value" label="Invalid Type/Spectrograph Combination" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                      <v-select v-model="filters.plate_solved" :items="[{ title: 'Yes', value: true }, { title: 'No', value: false }]" item-title="title" item-value="value" label="Plate Solved" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
-                      <v-select v-model="filters.has_error" :items="[{ title: 'Yes', value: true }, { title: 'No', value: false }]" item-title="title" item-value="value" label="Has Plate Error" density="comfortable" variant="outlined" hide-details clearable />
-                    </v-expansion-panel-text>
-                  </v-expansion-panel>
-                </v-expansion-panels>
-              </v-col>
-            </v-row>
-            <div class="d-flex align-center mt-2" style="gap: 8px">
-              <v-btn color="primary" variant="flat" prepend-icon="mdi-filter-check" @click="fetchFiles">Apply filters</v-btn>
-              <v-btn color="secondary" variant="text" prepend-icon="mdi-filter-remove" @click="resetFilters">Reset filters</v-btn>
-            </div>
-          </v-expansion-panel-text>
-        </v-expansion-panel>
-      </v-expansion-panels>
-    </v-card>
+    <!-- File name search + collapsible filters; active filters as removable chips -->
+    <FilterBar v-model:expanded="filtersOpen" :chips="activeFilterChips" :search-keys="['file_name']" @remove="removeFilter" @reset="resetFilters">
+      <template #search>
+        <v-text-field
+          v-model="filters.file_name"
+          label="Search file name"
+          prepend-inner-icon="mdi-magnify"
+          single-line
+          density="comfortable"
+          variant="outlined"
+          hide-details
+          clearable
+          @keyup.enter="applyFilters"
+        />
+      </template>
+      <v-row density="compact">
+        <v-col cols="12" md="4">
+          <div class="filter-group-title">File &amp; Run</div>
+          <v-autocomplete
+            v-model="filters.observation_run_name"
+            :items="observationRuns"
+            item-title="name"
+            item-value="name"
+            :custom-filter="searchFilter"
+            :loading="loadingRuns"
+            :no-data-text="loadingRuns ? 'Loading observation runs …' : 'No matching observation run'"
+            label="Observation Run"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            clearable
+            class="mb-2"
+          />
+          <v-text-field v-model="filters.file_type" label="File Type" density="comfortable" variant="outlined" hide-details clearable />
+        </v-col>
+        <v-col cols="12" md="4">
+          <div class="filter-group-title">Exposure &amp; Type</div>
+          <v-select v-model="filters.effective_exposure_type" :items="exposureTypeItems" item-title="label" item-value="value" label="Effective Type" density="comfortable" variant="outlined" hide-details clearable multiple chips class="mb-2" />
+          <v-select v-model="filters.exposure_type" :items="exposureTypeItems" item-title="label" item-value="value" label="Exposure Type (Header)" density="comfortable" variant="outlined" hide-details clearable multiple chips class="mb-2" />
+          <v-select v-model="filters.exposure_type_ml" :items="exposureTypeItems" item-title="label" item-value="value" label="Exposure Type (Classifier)" density="comfortable" variant="outlined" hide-details clearable multiple chips class="mb-2" />
+          <v-select v-model="filters.exposure_type_user" :items="exposureTypeItems" item-title="label" item-value="value" label="Exposure Type (Manual)" density="comfortable" variant="outlined" hide-details clearable multiple chips class="mb-2" />
+          <v-select v-model="filters.has_user_type" :items="yesNoItems" item-title="title" item-value="value" label="Has Manual Exposure Type" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+          <v-select v-model="filters.exposure_disagreement" :items="yesNoItems" item-title="title" item-value="value" label="Header ≠ Classifier" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+          <v-select v-model="filters.ml_abstained" :items="yesNoItems" item-title="title" item-value="value" label="Classifier Abstained" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+          <v-text-field v-model.number="filters.exptime_min" label="Exp. Time Min" type="number" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+          <v-text-field v-model.number="filters.exptime_max" label="Exp. Time Max" type="number" density="comfortable" variant="outlined" hide-details clearable />
+        </v-col>
+        <v-col cols="12" md="4">
+          <div class="filter-group-title">Instrument, Target &amp; More</div>
+          <v-text-field v-model="filters.instrument" label="Instrument" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+          <v-select v-model="filters.image_filter" :items="filterNameItems" item-title="title" item-value="value" label="Filter" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+          <v-text-field v-model="filters.telescope" label="Telescope" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+          <v-text-field v-model="filters.main_target" label="Main Target" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+          <v-select v-model="filters.spectroscopy" :items="[{ title: 'Yes', value: true }, { title: 'No', value: false }]" item-title="title" item-value="value" label="Spectroscopy" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+          <v-select v-model="filters.spectrograph" :items="spectrographItems" item-title="label" item-value="value" label="Spectrograph" density="comfortable" variant="outlined" hide-details clearable multiple chips class="mb-2" />
+          <v-select v-model="filters.spectrograph_override" :items="yesNoItems" item-title="title" item-value="value" label="Spectrograph Set Manually" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+          <v-select v-model="filters.has_spectrograph_suggestion" :items="suggestionFilterItems" item-title="title" item-value="value" label="Open Spectrograph Suggestion" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+          <v-select v-model="filters.quality_flag" :items="qualityFlagItems" item-title="label" item-value="value" label="Image Quality" density="comfortable" variant="outlined" hide-details clearable multiple chips class="mb-2" />
+          <v-select v-model="filters.invalid_combination" :items="yesNoItems" item-title="title" item-value="value" label="Invalid Type/Spectrograph Combination" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+          <v-select v-model="filters.plate_solved" :items="[{ title: 'Yes', value: true }, { title: 'No', value: false }]" item-title="title" item-value="value" label="Plate Solved" density="comfortable" variant="outlined" hide-details clearable class="mb-2" />
+          <v-select v-model="filters.has_error" :items="[{ title: 'Yes', value: true }, { title: 'No', value: false }]" item-title="title" item-value="value" label="Has Plate Error" density="comfortable" variant="outlined" hide-details clearable />
+        </v-col>
+      </v-row>
+      <div class="d-flex flex-wrap align-center mt-3" style="gap: 8px">
+        <v-btn color="primary" variant="flat" prepend-icon="mdi-filter-check" @click="applyFilters">Apply filters</v-btn>
+        <v-btn color="secondary" variant="text" prepend-icon="mdi-filter-remove" @click="resetFilters">Reset filters</v-btn>
+      </div>
+    </FilterBar>
 
-    <!-- Bulk Actions -->
-    <v-card class="mb-3" v-if="selectedCount > 0">
-      <v-card-text class="d-flex align-center justify-space-between flex-wrap" style="gap: 8px">
-        <div class="text-body-medium">{{ selectedCount }} selected</div>
-        <div class="d-flex align-center flex-wrap" style="gap: 8px">
-          <v-btn v-if="canPlateSolve" color="primary" variant="outlined" prepend-icon="mdi-star-four-points" :loading="busy.plateSolve" @click="bulkPlateSolve">Trigger plate solve</v-btn>
-          <v-btn v-if="canEditClassification" color="primary" variant="outlined" prepend-icon="mdi-pencil" @click="openClassificationDialog(null)">Edit classification</v-btn>
-          <template v-if="showSuggestions && canSpectrograph">
-            <v-btn color="success" variant="outlined" prepend-icon="mdi-check-all" :loading="busy.suggestions" @click="bulkAcceptSuggestions">Accept suggestions</v-btn>
-            <v-btn color="secondary" variant="outlined" prepend-icon="mdi-close-circle-outline" :loading="busy.suggestions" @click="bulkKeepCurrent">Keep current values</v-btn>
-          </template>
-          <v-btn v-if="canReEvaluate" color="primary" variant="outlined" prepend-icon="mdi-refresh" :loading="busy.reEvaluate" @click="bulkReEvaluate">Re-evaluate</v-btn>
-          <v-btn v-if="canClearOverrides" color="secondary" variant="outlined" prepend-icon="mdi-lock-open-variant-outline" :loading="busy.clearOverrides" @click="bulkClearOverrides">Clear overrides</v-btn>
-          <v-btn v-if="canLinkObject" color="primary" variant="outlined" prepend-icon="mdi-link" :loading="busy.linkObject" @click="openLinkObjectDialog(null)">Link to object</v-btn>
-          <v-btn v-if="canUnlinkObject" color="secondary" variant="outlined" prepend-icon="mdi-link-off" :loading="busy.unlinkObject" @click="openUnlinkConfirm(null)">Unlink from objects</v-btn>
-          <v-btn color="primary" variant="outlined" prepend-icon="mdi-download" :loading="busy.download" @click="bulkDownloadSelected">Download selected</v-btn>
-        </div>
-      </v-card-text>
-    </v-card>
+    <!-- Bulk actions, only while files are selected -->
+    <BulkActionBar :count="selectedCount" @clear="selected = []">
+      <v-btn v-if="canPlateSolve" color="primary" variant="outlined" prepend-icon="mdi-star-four-points" :loading="busy.plateSolve" @click="bulkPlateSolve">Trigger plate solve</v-btn>
+      <v-btn v-if="canEditClassification" color="primary" variant="outlined" prepend-icon="mdi-pencil" @click="openClassificationDialog(null)">Edit classification</v-btn>
+      <template v-if="showSuggestions && canSpectrograph">
+        <v-btn color="success" variant="outlined" prepend-icon="mdi-check-all" :loading="busy.suggestions" @click="bulkAcceptSuggestions">Accept suggestions</v-btn>
+        <v-btn color="secondary" variant="outlined" prepend-icon="mdi-close-circle-outline" :loading="busy.suggestions" @click="bulkKeepCurrent">Keep current values</v-btn>
+      </template>
+      <v-btn v-if="canReEvaluate" color="primary" variant="outlined" prepend-icon="mdi-refresh" :loading="busy.reEvaluate" @click="bulkReEvaluate">Re-evaluate</v-btn>
+      <v-btn v-if="canClearOverrides" color="secondary" variant="outlined" prepend-icon="mdi-lock-open-variant-outline" :loading="busy.clearOverrides" @click="bulkClearOverrides">Clear overrides</v-btn>
+      <v-btn v-if="canLinkObject" color="primary" variant="outlined" prepend-icon="mdi-link" :loading="busy.linkObject" @click="openLinkObjectDialog(null)">Link to object</v-btn>
+      <v-btn v-if="canUnlinkObject" color="secondary" variant="outlined" prepend-icon="mdi-link-off" :loading="busy.unlinkObject" @click="openUnlinkConfirm(null)">Unlink from objects</v-btn>
+      <v-btn color="primary" variant="outlined" prepend-icon="mdi-download" :loading="busy.download" @click="bulkDownloadSelected">Download</v-btn>
+    </BulkActionBar>
 
     <!-- Data Table -->
     <v-card>
@@ -491,7 +473,8 @@
 
 <script setup>
 import { ITEMS_PER_PAGE_OPTIONS } from '@/utils/pagination'
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
+import { debounce } from 'lodash'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/store/auth'
@@ -505,6 +488,8 @@ import ClassificationEditDialog from '@/components/datafiles/ClassificationEditD
 import SpectrographSuggestionPanel from '@/components/datafiles/SpectrographSuggestionPanel.vue'
 import DataFileQuickActions from '@/components/datafiles/DataFileQuickActions.vue'
 import FilterChip from '@/components/ui/FilterChip.vue'
+import FilterBar from '@/components/ui/FilterBar.vue'
+import BulkActionBar from '@/components/ui/BulkActionBar.vue'
 import { searchFilter } from '@/utils/search'
 import {
   BAD_QUALITY_FLAGS,
@@ -857,8 +842,85 @@ function resetFilters() {
   applyPreset('all')
 }
 
+// Filter bar: panel open state, active filters as chips (the file name search is always visible)
+const filtersOpen = ref(false)
+const FILTER_LABELS = {
+  observation_run_name: 'Run',
+  file_type: 'File type',
+  instrument: 'Instrument',
+  image_filter: 'Filter',
+  telescope: 'Telescope',
+  main_target: 'Main target',
+  effective_exposure_type: 'Type',
+  exposure_type: 'Header type',
+  exposure_type_ml: 'Classifier type',
+  exposure_type_user: 'Manual type',
+  has_user_type: 'Manual type set',
+  exposure_disagreement: 'Header ≠ classifier',
+  ml_abstained: 'Classifier abstained',
+  exptime_min: 'Exp. ≥',
+  exptime_max: 'Exp. ≤',
+  spectroscopy: 'Spectroscopy',
+  spectrograph: 'Spectrograph',
+  spectrograph_override: 'Spectrograph set manually',
+  has_spectrograph_suggestion: 'Spectrograph suggestion',
+  invalid_combination: 'Invalid combination',
+  quality_flag: 'Quality',
+  plate_solved: 'Plate solved',
+  has_error: 'Plate error',
+}
+const CHIP_ITEM_LISTS = {
+  effective_exposure_type: EXPOSURE_TYPE_ITEMS,
+  exposure_type: EXPOSURE_TYPE_ITEMS,
+  exposure_type_ml: EXPOSURE_TYPE_ITEMS,
+  exposure_type_user: EXPOSURE_TYPE_ITEMS,
+  spectrograph: SPECTROGRAPH_ITEMS,
+  quality_flag: QUALITY_FLAG_ITEMS,
+}
+function filterValueText(key, value) {
+  if (Array.isArray(value)) {
+    const list = CHIP_ITEM_LISTS[key] || []
+    return value.map(v => list.find(i => i.value === v)?.label || v).join(', ')
+  }
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  if (key === 'has_spectrograph_suggestion') return suggestionFilterItems.find(i => i.value === value)?.title || value
+  if (key === 'exptime_min' || key === 'exptime_max') return `${value} s`
+  return String(value)
+}
+// Chips show the filters of the last fetch, not unapplied edits in the panel
+const appliedFilters = ref(emptyFilters())
+const activeFilterChips = computed(() => Object.entries(appliedFilters.value)
+  .filter(([key, value]) => key !== 'file_name' && (Array.isArray(value) ? value.length : (value !== null && value !== undefined && value !== '')))
+  .map(([key, value]) => {
+    const label = FILTER_LABELS[key] || key
+    const text = filterValueText(key, value)
+    // Yes/No filters read better without ": Yes"
+    if (value === true) return { key, label }
+    return { key, label: label.endsWith('≥') || label.endsWith('≤') ? `${label} ${text}` : `${label}: ${text}` }
+  }))
+
+function applyFilters() {
+  currentPage.value = 1
+  selected.value = []
+  fetchFiles()
+}
+
+function removeFilter(key) {
+  filters.value = { ...filters.value, [key]: emptyFilters()[key] }
+  applyFilters()
+}
+
+// The file name search filters while typing (the other filters apply with "Apply filters")
+let lastFileName = null
+const debouncedFileNameSearch = debounce(() => {
+  if ((filters.value.file_name || null) !== lastFileName) applyFilters()
+}, 400)
+watch(() => filters.value.file_name, debouncedFileNameSearch)
+
 async function fetchFiles() {
   loading.value = true
+  lastFileName = filters.value.file_name || null
+  appliedFilters.value = { ...filters.value }
   try {
     router.replace({ query: filtersToQuery() })
     const res = await (useAdminList.value ? api.getAdminDataFiles : api.getAllDataFiles)(buildParams())
@@ -1298,6 +1360,15 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.filter-group-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+  margin: 4px 0 8px;
+}
+
 .cell-truncate { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle; }
 /* Long run names (e.g. 2018-02-08_einstein_tower) scroll inside the cell instead of widening the column */
 .cell-scroll { max-width: 140px; overflow-x: auto; white-space: nowrap; scrollbar-width: thin; }
