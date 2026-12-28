@@ -186,7 +186,8 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/services/api'
 import { getStatusColor } from '@/utils/status'
 import { formatDateTime, jdToDate } from '@/utils/datetime'
@@ -194,6 +195,8 @@ import TagChip from '@/components/ui/TagChip.vue'
 import AttentionPanel from '@/components/dashboard/AttentionPanel.vue'
 import PublicDashboard from '@/components/dashboard/PublicDashboard.vue'
 
+const route = useRoute()
+const router = useRouter()
 const query = ref('')
 const searching = ref(false)
 const searchingRuns = ref(false)
@@ -259,6 +262,7 @@ const runExample = (example) => {
 
 const clearSearch = () => {
   query.value = ''
+  if (route.query.q) router.replace({ query: { ...route.query, q: undefined } })
   hasSearched.value = false
   objects.value = []
   runs.value = []
@@ -266,6 +270,9 @@ const clearSearch = () => {
 }
 
 const doSearch = async () => {
+  // Keep the search in the URL (?q=...): back button, links, and the app bar search use it
+  const q = String(query.value || '').trim()
+  if ((route.query.q || '') !== q) router.replace({ query: { ...route.query, q: q || undefined } })
   error.value = ''
   searching.value = true
   searchingRuns.value = true
@@ -449,6 +456,15 @@ function parseRadius(str) {
   if (u === 'deg') return { value: v * 3600 }
   return null
 }
+
+// Search from the URL (?q=...), e.g. submitted in the app bar search on another page
+watch(() => route.query.q, (q) => {
+  const value = String(q || '').trim()
+  if (value && value !== String(query.value || '').trim()) {
+    query.value = value
+    doSearch()
+  }
+}, { immediate: true })
 </script>
 
 <style scoped>

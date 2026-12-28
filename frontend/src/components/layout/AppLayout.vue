@@ -14,123 +14,96 @@
           OST Data Archive
         </router-link>
       </v-app-bar-title>
-      <v-breadcrumbs
-        v-if="breadcrumbsDisplay.length && !isMobile"
-        :items="breadcrumbsDisplay"
-        class="breadcrumbs-appbar on-chrome ml-3"
-        aria-label="Breadcrumbs"
-      >
-        <template #item="{ item }">
-          <v-tooltip location="bottom" :text="(item as any).full">
-            <template #activator="{ props }">
-              <v-breadcrumbs-item v-bind="props" :to="item.to" :disabled="item.disabled" :aria-current="item.disabled ? 'page' : undefined">
-                {{ item.title }}
-              </v-breadcrumbs-item>
-            </template>
-          </v-tooltip>
-        </template>
-        <template #divider>
-          <v-icon size="16">mdi-chevron-right</v-icon>
-        </template>
-      </v-breadcrumbs>
-      <v-spacer></v-spacer>
-      
-      <nav v-if="!isMobile" class="primary-nav" aria-label="Primary">
-      <v-btn icon to="/" aria-label="Home" class="on-chrome nav-btn nav-gap" :class="{ 'nav-active': route.path === '/' }" :aria-current="route.path === '/' ? 'page' : undefined" @mouseenter="prefetchRoute('/')">
-        <v-icon>mdi-home</v-icon>
-        <v-tooltip activator="parent" location="bottom">Home</v-tooltip>
-      </v-btn>
 
-      <v-btn icon to="/observation-runs" aria-label="Open Observation runs" class="on-chrome nav-btn nav-gap" :class="{ 'nav-active': isActive('/observation-runs') }" :aria-current="isActive('/observation-runs') ? 'page' : undefined" @mouseenter="prefetchRoute('/observation-runs')">
-        <v-icon>mdi-telescope</v-icon>
-        <v-tooltip activator="parent" location="bottom">Observation runs</v-tooltip>
-      </v-btn>
-
-      <v-btn icon to="/objects" aria-label="Open Objects" class="on-chrome nav-btn nav-gap" :class="{ 'nav-active': isActive('/objects') }" :aria-current="isActive('/objects') ? 'page' : undefined" @mouseenter="prefetchRoute('/objects')">
-        <v-icon>mdi-creation</v-icon>
-        <v-tooltip activator="parent" location="bottom">Objects</v-tooltip>
-      </v-btn>
-
-      <v-btn icon to="/tags" aria-label="Open Tags" class="on-chrome nav-btn nav-gap" :class="{ 'nav-active': isActive('/tags') }" :aria-current="isActive('/tags') ? 'page' : undefined" @mouseenter="prefetchRoute('/tags')">
-        <v-icon>mdi-tag-outline</v-icon>
-        <v-tooltip activator="parent" location="bottom">Tags</v-tooltip>
-      </v-btn>
-
-      <v-btn icon to="/datafiles" aria-label="Open Data Files" class="on-chrome nav-btn nav-gap" :class="{ 'nav-active': isActive('/datafiles') }" :aria-current="isActive('/datafiles') ? 'page' : undefined" @mouseenter="prefetchRoute('/datafiles')">
-        <v-icon>mdi-file-document-multiple</v-icon>
-        <v-tooltip activator="parent" location="bottom">Data Files</v-tooltip>
-      </v-btn>
-
-      <v-btn icon to="/dark-finder" aria-label="Open Dark Finder" class="on-chrome nav-btn nav-gap" :class="{ 'nav-active': isActive('/dark-finder') }" :aria-current="isActive('/dark-finder') ? 'page' : undefined" @mouseenter="prefetchRoute('/dark-finder')">
-        <v-icon>mdi-image-filter-black-white</v-icon>
-        <v-tooltip activator="parent" location="bottom">Dark Frame Finder</v-tooltip>
-      </v-btn>
-
-      <v-btn v-if="canAccessAdmin" icon to="/admin" aria-label="Open Admin" class="on-chrome nav-btn nav-gap" :class="{ 'nav-active': isActive('/admin') }" :aria-current="isActive('/admin') ? 'page' : undefined">
-        <v-icon>mdi-shield-account</v-icon>
-        <v-tooltip activator="parent" location="bottom">Admin</v-tooltip>
-      </v-btn>
-
-      <v-btn
-        icon
-        class="on-chrome nav-btn nav-gap"
-        :aria-label="themeToggleAriaLabel"
-        @click="toggleTheme"
-      >
-        <v-icon>{{ themeToggleIcon }}</v-icon>
-        <v-tooltip activator="parent" location="bottom">{{ themeToggleTooltip }}</v-tooltip>
-      </v-btn>
-
-      <v-menu v-if="isAuthenticated" v-model="accountMenuOpen">
-        <template v-slot:activator="{ props }">
-          <v-btn icon v-bind="props" class="on-chrome nav-btn nav-gap" aria-label="Account menu" :aria-expanded="accountMenuOpen ? 'true' : 'false'">
-            <v-icon>mdi-account-circle</v-icon>
-            <v-tooltip activator="parent" location="bottom">{{ username }}</v-tooltip>
-          </v-btn>
-        </template>
-        <v-list class="nav-menu">
-          <v-list-item @click="logout" class="nav-item">
-            <v-list-item-title class="text-primary">Log out</v-list-item-title>
-          </v-list-item>
-          <v-list-item to="/change-password" class="nav-item">
-            <v-list-item-title class="text-primary">Change password</v-list-item-title>
-          </v-list-item>
-        </v-list>
-      </v-menu>
-
-      <v-btn v-else icon :to="loginTarget" aria-label="Log in" class="on-chrome nav-btn nav-gap" :class="{ 'nav-active': route.path === '/login' }" :aria-current="route.path === '/login' ? 'page' : undefined">
-        <v-icon>mdi-login</v-icon>
-        <v-tooltip activator="parent" location="bottom">Log in</v-tooltip>
-      </v-btn>
+      <!-- Main areas with icon and text -->
+      <nav v-if="!compactNav" class="primary-nav ml-4" aria-label="Primary">
+        <v-btn
+          v-for="item in navItems"
+          :key="item.to"
+          :to="item.to"
+          variant="text"
+          :prepend-icon="item.icon"
+          class="nav-link on-chrome"
+          :class="{ 'nav-link--active': isActive(item.to) }"
+          :aria-current="isActive(item.to) ? 'page' : undefined"
+          @mouseenter="prefetchRoute(item.to)"
+        >{{ item.title }}</v-btn>
       </nav>
+      <v-spacer></v-spacer>
 
-      <!-- Mobile overflow menu -->
-      <v-menu v-if="isMobile">
+      <!-- Global search (the home page has its own, larger search field) -->
+      <form v-if="searchInline && route.path !== '/'" class="app-search mr-3" role="search" @submit.prevent="submitGlobalSearch">
+        <v-text-field
+          ref="globalSearchField"
+          v-model="globalQuery"
+          density="compact"
+          variant="solo"
+          flat
+          hide-details
+          single-line
+          clearable
+          prepend-inner-icon="mdi-magnify"
+          :placeholder="display.xlAndUp.value ? 'Search objects or coordinates' : 'Search objects…'"
+          aria-label="Search objects, aliases or coordinates"
+          class="app-search-field"
+        >
+          <template #append-inner>
+            <kbd v-if="!globalQuery" class="app-search-kbd" aria-hidden="true">/</kbd>
+          </template>
+        </v-text-field>
+      </form>
+      <v-btn v-if="!searchInline" icon variant="text" class="on-chrome" aria-label="Search" @click="goToSearch">
+        <v-icon>mdi-magnify</v-icon>
+        <v-tooltip activator="parent" location="bottom">Search (/)</v-tooltip>
+      </v-btn>
+
+      <!-- Account menu: tools, admin, theme, password, log out -->
+      <template v-if="!compactNav">
+        <v-menu v-if="isAuthenticated" v-model="accountMenuOpen" location="bottom end" offset="8">
+          <template #activator="{ props }">
+            <v-btn v-bind="props" icon variant="text" class="on-chrome" aria-label="Account menu" :aria-expanded="accountMenuOpen ? 'true' : 'false'">
+              <v-avatar size="34" class="account-avatar">{{ userInitial }}</v-avatar>
+            </v-btn>
+          </template>
+          <v-list class="nav-menu account-menu" density="comfortable" min-width="240">
+            <v-list-item :title="username" subtitle="Signed in" prepend-icon="mdi-account-circle" class="account-menu-head" />
+            <v-divider class="my-1" />
+            <template v-if="canAccessAdmin">
+              <v-list-item to="/admin" prepend-icon="mdi-shield-account" title="Admin" :active="isActive('/admin')" />
+              <v-divider class="my-1" />
+            </template>
+            <v-list-item :prepend-icon="themeToggleIcon" :title="themeToggleTooltip" @click="toggleTheme" />
+            <v-list-item to="/change-password" prepend-icon="mdi-key-variant" title="Change password" />
+            <v-list-item prepend-icon="mdi-logout" title="Log out" @click="logout" />
+          </v-list>
+        </v-menu>
+        <template v-else>
+          <v-btn icon variant="text" class="on-chrome" :aria-label="themeToggleAriaLabel" @click="toggleTheme">
+            <v-icon>{{ themeToggleIcon }}</v-icon>
+            <v-tooltip activator="parent" location="bottom">{{ themeToggleTooltip }}</v-tooltip>
+          </v-btn>
+          <v-btn :to="loginTarget" variant="tonal" prepend-icon="mdi-login" class="on-chrome login-btn ml-1">Log in</v-btn>
+        </template>
+      </template>
+
+      <!-- Compact menu below md -->
+      <v-menu v-if="compactNav" location="bottom end">
         <template #activator="{ props }">
-          <v-btn icon v-bind="props" class="on-chrome nav-btn nav-gap" aria-label="Open menu">
+          <v-btn icon v-bind="props" variant="text" class="on-chrome" aria-label="Open menu">
             <v-icon>mdi-menu</v-icon>
           </v-btn>
         </template>
-        <v-list class="nav-menu">
-          <v-list-item to="/" :aria-current="route.path === '/' ? 'page' : undefined"><v-list-item-title>Home</v-list-item-title></v-list-item>
-          <v-list-item to="/observation-runs" :aria-current="isActive('/observation-runs') ? 'page' : undefined"><v-list-item-title>Observation runs</v-list-item-title></v-list-item>
-          <v-list-item to="/objects" :aria-current="isActive('/objects') ? 'page' : undefined"><v-list-item-title>Objects</v-list-item-title></v-list-item>
-          <v-list-item to="/tags" :aria-current="isActive('/tags') ? 'page' : undefined"><v-list-item-title>Tags</v-list-item-title></v-list-item>
-          <v-list-item to="/datafiles" :aria-current="isActive('/datafiles') ? 'page' : undefined"><v-list-item-title>Data Files</v-list-item-title></v-list-item>
-          <v-list-item to="/dark-finder" :aria-current="isActive('/dark-finder') ? 'page' : undefined"><v-list-item-title>Dark Frame Finder</v-list-item-title></v-list-item>
-          <template v-if="canAccessAdmin">
-            <v-list-item to="/admin" :aria-current="isActive('/admin') ? 'page' : undefined"><v-list-item-title>Admin</v-list-item-title></v-list-item>
-          </template>
-          <v-divider></v-divider>
-          <v-list-item @click="toggleTheme"><v-list-item-title>{{ isDark ? 'Light theme' : 'Dark theme' }}</v-list-item-title></v-list-item>
-          <v-divider></v-divider>
+        <v-list class="nav-menu" density="comfortable" min-width="240">
+          <v-list-item to="/" prepend-icon="mdi-home" title="Home" :active="route.path === '/'" />
+          <v-list-item v-for="item in navItems" :key="item.to" :to="item.to" :prepend-icon="item.icon" :title="item.label" :active="isActive(item.to)" />
+          <v-list-item v-if="canAccessAdmin" to="/admin" prepend-icon="mdi-shield-account" title="Admin" :active="isActive('/admin')" />
+          <v-divider class="my-1" />
+          <v-list-item :prepend-icon="themeToggleIcon" :title="themeToggleTooltip" @click="toggleTheme" />
           <template v-if="isAuthenticated">
-            <v-list-item @click="logout"><v-list-item-title>Log out</v-list-item-title></v-list-item>
-            <v-list-item to="/change-password"><v-list-item-title>Change password</v-list-item-title></v-list-item>
+            <v-list-item to="/change-password" prepend-icon="mdi-key-variant" title="Change password" />
+            <v-list-item prepend-icon="mdi-logout" title="Log out" @click="logout" />
           </template>
-          <template v-else>
-            <v-list-item :to="loginTarget"><v-list-item-title>Log in</v-list-item-title></v-list-item>
-          </template>
+          <v-list-item v-else :to="loginTarget" prepend-icon="mdi-login" title="Log in" />
         </v-list>
       </v-menu>
     </v-app-bar>
@@ -145,7 +118,8 @@
         >
           {{ banner.message }}
         </v-alert>
-        <v-breadcrumbs :items="breadcrumbsDisplayMobile" class="mb-2" v-if="breadcrumbsDisplayMobile.length && isMobile" aria-label="Breadcrumbs">
+        <!-- Breadcrumbs on detail pages only (on list pages they would just repeat the page title) -->
+        <v-breadcrumbs :items="isMobile ? breadcrumbsDisplayMobile : breadcrumbsDisplay" class="page-breadcrumbs" v-if="breadcrumbsDisplay.length > 1" aria-label="Breadcrumbs">
           <template #item="{ item }">
             <v-tooltip location="bottom" :text="(item as any).full">
               <template #activator="{ props }">
@@ -217,7 +191,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 // @ts-ignore - allow JS store import in TS SFC
 import { useAuthStore } from '@/store/auth'
@@ -265,6 +239,8 @@ const prefetchRoute = async (path: string) => {
       await import('../../views/ObservationRuns.vue')
     } else if (path === '/tags') {
       await import('../../views/Tags.vue')
+    } else if (path === '/datafiles') {
+      await import('../../views/DataFilesView.vue')
     } else if (path === '/dark-finder') {
       await import('../../views/DarkFinder.vue')
     } else if (path === '/admin') {
@@ -279,6 +255,59 @@ const toggleTheme = () => {
 }
 const display = useDisplay()
 const isMobile = computed(() => display.mdAndDown.value)
+// Text navigation + search need about 800px (project "lg" threshold); below that the app bar shows a menu button
+const compactNav = computed(() => display.mdAndDown.value)
+// The inline search field only gets enough room from 1024px; below that a search icon leads to the home search
+const searchInline = computed(() => display.width.value >= 1024)
+
+type NavItem = { to: string; title: string; label: string; icon: string }
+const navItems = computed<NavItem[]>(() => [
+  { to: '/observation-runs', title: 'Runs', label: 'Observation Runs', icon: 'mdi-telescope' },
+  { to: '/objects', title: 'Objects', label: 'Objects', icon: 'mdi-creation' },
+  { to: '/datafiles', title: 'Files', label: 'Data Files', icon: 'mdi-file-document-multiple' },
+  { to: '/tags', title: 'Tags', label: 'Tags', icon: 'mdi-tag-outline' },
+  // The dark finder requires a login (route meta requiresAuth)
+  ...(isAuthenticated.value
+    ? [{ to: '/dark-finder', title: 'Dark Finder', label: 'Dark Frame Finder', icon: 'mdi-image-filter-black-white' }]
+    : []),
+])
+const userInitial = computed(() => (String(username.value || '?').trim()[0] || '?').toUpperCase())
+
+// Global search: runs the home page search (/?q=...), which handles names, aliases and coordinates
+const globalQuery = ref('')
+const globalSearchField = ref<any>(null)
+const submitGlobalSearch = () => {
+  const q = String(globalQuery.value || '').trim()
+  if (!q) return
+  router.push({ path: '/', query: { q } })
+  globalQuery.value = ''
+}
+const goToSearch = async () => {
+  if (route.path !== '/') {
+    await router.push('/')
+    await nextTick()
+  }
+  focusSearch()
+}
+const focusSearch = () => {
+  const el = route.path === '/'
+    ? (document.querySelector('.home-search-field input') as HTMLInputElement | null)
+    : (globalSearchField.value?.$el?.querySelector('input') as HTMLInputElement | null)
+  el?.focus()
+}
+// "/" or Ctrl/Cmd+K focuses the search field (not while typing in another field)
+const onSearchShortcut = (e: KeyboardEvent) => {
+  const target = e.target as HTMLElement | null
+  const typing = !!target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+  const ctrlK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'
+  if (ctrlK || (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+    e.preventDefault()
+    if (searchInline.value || route.path === '/') focusSearch()
+    else goToSearch()
+  }
+}
+onMounted(() => window.addEventListener('keydown', onSearchShortcut))
+onUnmounted(() => window.removeEventListener('keydown', onSearchShortcut))
 
 // Site-wide banner (public)
 type Banner = { enabled: boolean; message: string; level: 'info' | 'success' | 'warning' | 'error' }
@@ -542,50 +571,42 @@ const isActive = (base: string) => {
   background-color: rgba(var(--v-theme-primary), var(--v-theme-hover-opacity));
 }
 
-.nav-btn {
-  transition: background-color 0.2s;
-}
-
-.nav-btn:hover {
-  background-color: rgba(var(--v-theme-primary), var(--v-theme-hover-opacity)) !important;
-}
-
-/* Ensure icons in the app bar are visible on the chrome background */
+/* Icons and text in the app bar on the chrome background */
 .on-chrome :deep(.v-icon) {
   color: rgb(var(--v-theme-on-chrome)) !important;
 }
 
-/* Subtle background for nav buttons to make them visible even without hover */
-.nav-btn {
-  background-color: rgba(var(--v-theme-on-chrome), 0.08) !important;
-  border: 1px solid rgba(var(--v-theme-on-chrome), 0.18) !important;
-  border-radius: 50% !important;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.1s ease, border-color 0.2s ease !important;
+/* Main areas: text buttons; the active one gets a filled pill */
+.primary-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
-/* Consistent spacing between buttons */
-.nav-gap {
-  margin-left: 8px !important;
+.nav-link {
+  color: rgb(var(--v-theme-on-chrome)) !important;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  border-radius: 999px;
+  padding-inline: 14px;
+  opacity: 0.88;
 }
 
-/* Pronounced ring hover/focus effect to improve discoverability */
-.nav-btn:hover,
-.nav-btn:focus-visible {
-  background-color: rgba(var(--v-theme-on-chrome), 0.16) !important;
-  border-color: rgba(var(--v-theme-on-chrome), 0.36) !important;
-  box-shadow: 0 0 0 2px rgba(var(--v-theme-primary), 0.6) inset, 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+.nav-link:hover,
+.nav-link:focus-visible {
+  opacity: 1;
+  background-color: rgba(var(--v-theme-on-chrome), 0.1);
 }
 
-/* Slight press feedback */
-.nav-btn:active {
-  transform: scale(0.96);
+.nav-link--active {
+  opacity: 1;
+  background-color: rgba(var(--v-theme-on-chrome), 0.18);
 }
 
-/* Active tab indicator */
-.nav-active {
-  box-shadow: 0 0 0 2px rgba(var(--v-theme-primary), 0.85) inset !important;
-  background-color: rgba(var(--v-theme-primary), 0.22) !important;
-  border-color: rgba(var(--v-theme-primary), 0.5) !important;
+/* Hide Vuetify's own active overlay, the pill above marks the active area */
+.nav-link :deep(.v-btn__overlay) {
+  opacity: 0 !important;
 }
 
 a {
@@ -599,46 +620,86 @@ a:hover {
 }
 
 /* Keep title from expanding so breadcrumbs sit immediately next to it */
+/* Keep the title at its width */
 .app-title-fixed {
   flex: 0 0 auto !important;
 }
 
-/* Breadcrumbs next to title, truncated if too long */
-.breadcrumbs-appbar {
-  flex: 0 1 auto;
-  max-width: 50%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* Global search field on the chrome background */
+.app-search {
+  width: 300px;
+  max-width: 32vw;
 }
 
-.breadcrumbs-appbar :deep(.v-breadcrumbs-item) {
+.app-search-field :deep(.v-field) {
+  background-color: rgba(var(--v-theme-on-chrome), 0.14) !important;
+  color: rgb(var(--v-theme-on-chrome));
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+.app-search-field :deep(.v-field--focused) {
+  background-color: rgba(var(--v-theme-on-chrome), 0.22) !important;
+  box-shadow: 0 0 0 2px rgba(var(--v-theme-on-chrome), 0.5);
+}
+
+.app-search-field :deep(input::placeholder) {
+  color: rgb(var(--v-theme-on-chrome));
+  opacity: 0.75;
+}
+
+.app-search-field :deep(.v-icon) {
+  color: rgb(var(--v-theme-on-chrome)) !important;
+  opacity: 0.85;
+}
+
+.app-search-kbd {
+  font: 500 0.75rem/1 inherit;
+  padding: 3px 7px;
+  border-radius: 4px;
+  border: 1px solid rgba(var(--v-theme-on-chrome), 0.4);
+  color: rgb(var(--v-theme-on-chrome));
+  opacity: 0.8;
+}
+
+.account-avatar {
+  background-color: rgba(var(--v-theme-on-chrome), 0.2);
+  color: rgb(var(--v-theme-on-chrome));
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.login-btn {
   color: rgb(var(--v-theme-on-chrome)) !important;
 }
 
-/* Current page is rendered as a disabled item; Vuetify's disabled opacity dims it below 3:1 on the
-   translucent app bar. Show it at full contrast; it is marked by not being a link (aria-current). */
-.breadcrumbs-appbar :deep(.v-breadcrumbs-item--disabled) {
-  opacity: 1;
+.account-menu-head :deep(.v-list-item-title) {
+  font-weight: 600;
 }
 
-/* Desktop primary nav layout and responsive spacing */
-.primary-nav {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+/* Breadcrumbs above the page title (detail pages) */
+.page-breadcrumbs {
+  /* 12px + 4px item padding = 16px, flush with the page heading below */
+  padding: 0 12px;
+  min-height: 32px;
+  /* Pull the trail up into the container padding and the heading up to it, so detail
+     page headings sit about as high as list page headings */
+  margin-top: -20px;
+  margin-bottom: -10px;
 }
-.primary-nav .nav-gap { margin-left: 0 !important; }
 
-@media (max-width: 1440px) {
-  .breadcrumbs-appbar { max-width: 45%; }
+/* Router links inside the menus would otherwise pick up the global link colour */
+.nav-menu a.v-list-item:not(.v-list-item--active) {
+  color: rgb(var(--v-theme-on-surface));
 }
-@media (max-width: 1280px) {
-  .breadcrumbs-appbar { max-width: 40%; }
-  .primary-nav { gap: 6px; }
+
+@media (max-width: 1279.98px) {
+  .nav-link {
+    padding-inline: 10px;
+  }
+  .app-search {
+    width: 220px;
+  }
 }
-@media (max-width: 1120px) {
-  .breadcrumbs-appbar { max-width: 36%; }
-  .primary-nav { gap: 4px; }
-}
+
 </style>
