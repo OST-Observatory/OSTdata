@@ -81,6 +81,7 @@ class RunSerializer(ModelSerializer):
     instruments = SerializerMethodField()
     filters = SerializerMethodField()
     spectra_summary = SerializerMethodField()
+    overview = SerializerMethodField()
     calibration_only = SerializerMethodField()
     n_flat = SerializerMethodField()
     n_dark = SerializerMethodField()
@@ -106,6 +107,7 @@ class RunSerializer(ModelSerializer):
             'instruments',
             'filters',
             'spectra_summary',
+            'overview',
             'calibration_only',
             'tags',
             'tag_ids',
@@ -256,6 +258,15 @@ class RunSerializer(ModelSerializer):
             return None
         from obs_run.filter_summary import run_spectra_summary
         return run_spectra_summary(obj)
+
+    @extend_schema_field(OpenApiTypes.OBJECT)
+    def get_overview(self, obj):
+        """Frames per exposure type, telescopes, cameras, airmass range; detail view only."""
+        view = self.context.get('view')
+        if getattr(view, 'action', None) != 'retrieve':
+            return None
+        from obs_run.run_overview import run_overview
+        return run_overview(obj)
 
     @extend_schema_field(OpenApiTypes.BOOL)
     def get_calibration_only(self, obj) -> bool:

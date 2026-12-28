@@ -142,6 +142,8 @@ a.table-link:hover::after {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   row-gap: 14px;
+  /* The shorter group keeps its row spacing instead of being stretched to the taller one */
+  align-items: start;
 }
 
 @container (min-width: 600px) {

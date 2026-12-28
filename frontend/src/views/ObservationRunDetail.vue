@@ -3,7 +3,7 @@
       <h1 class="text-headline-large mb-2">{{ run?.name || 'Observation Run' }} <span v-if="dateString" class="text-body-small text-secondary">({{ dateString }})</span></h1>
       <v-row class="mb-4">
         <!-- Basic Data (full width when there is no data overview) -->
-        <v-col cols="12" :md="hasDataSummary ? 5 : 12" class="d-flex flex-column">
+        <v-col cols="12" :md="hasOverview ? 5 : 12" class="d-flex flex-column">
           <v-card class="uniform-height basic-data-card">
             <v-card-title class="d-flex align-center justify-space-between">
               Basic Data
@@ -46,58 +46,74 @@
                     ></v-btn>
                   </template>
                 </v-tooltip>
-                <v-chip :color="getStatusColor(run?.status || run?.reduction_status)" size="small">
-                  {{ run?.status || run?.reduction_status || 'n/a' }}
+                <v-chip :color="getStatusColor(run?.status || run?.reduction_status)" size="small" :title="`Reduction status: ${run?.reduction_status_display || 'n/a'}`">
+                  {{ run?.reduction_status_display || run?.reduction_status || 'n/a' }}
                 </v-chip>
               </div>
             </v-card-title>
             <div class="text-body-small text-secondary px-4">Times shown in {{ tzDisplay }}.</div>
             <v-card-text>
-              <!-- One label/value pair per line (same layout as the object page) -->
-              <dl class="kv-list">
-                <dt>Start</dt>
-                <dd>{{ formatDate(run?.start_time) }}</dd>
-                <dt>End</dt>
-                <dd>{{ formatDate(run?.end_time) }}</dd>
-                <dt>Exposure</dt>
-                <dd>{{ formatExposureTime(run?.expo_time) }}</dd>
-                <dt>Files</dt>
-                <dd>{{ run?.n_fits }}/{{ run?.n_img }}/{{ run?.n_ser }}</dd>
-                <dt>Observation Type</dt>
-                <dd>
-                  <v-chip
-                    v-if="run?.spectroscopy"
-                    color="primary"
-                    size="small"
-                    variant="tonal"
-                    class="mr-1"
-                  >Spectroscopy</v-chip>
-                  <v-chip
-                    v-if="run?.photometry"
-                    color="primary"
-                    size="small"
-                    variant="tonal"
-                  >Photometry</v-chip>
-                  <span v-if="!run?.spectroscopy && !run?.photometry" class="text-secondary">n/a</span>
-                </dd>
-              </dl>
+              <!-- Label/value pairs in two groups (same layout as the object page) -->
+              <div class="kv-groups">
+                <div class="kv-groups__grid">
+                  <dl class="kv-list">
+                    <dt>Start</dt>
+                    <dd>{{ formatDate(run?.start_time) }}</dd>
+                    <dt>End</dt>
+                    <dd>{{ formatDate(run?.end_time) }}</dd>
+                    <template v-if="runDuration">
+                      <dt>Duration</dt>
+                      <dd>{{ runDuration }}</dd>
+                    </template>
+                    <dt>Observation Type</dt>
+                    <dd>
+                      <v-chip v-if="run?.photometry" color="primary" size="small" variant="tonal" class="mr-1">Photometry</v-chip>
+                      <v-chip v-if="run?.spectroscopy" color="primary" size="small" variant="tonal">Spectroscopy</v-chip>
+                      <span v-if="!run?.spectroscopy && !run?.photometry" class="text-medium-emphasis">
+                        {{ run?.calibration_only ? 'Calibration frames only' : 'n/a' }}
+                      </span>
+                    </dd>
+                  </dl>
+                  <dl class="kv-list">
+                    <dt>Files</dt>
+                    <dd>{{ filesText }}</dd>
+                    <template v-if="run?.n_light">
+                      <dt>Light Frames</dt>
+                      <dd>{{ run.n_light }}<span class="text-medium-emphasis"> ({{ formatDuration(run?.light_expo_time) }})</span></dd>
+                    </template>
+                    <template v-if="overview.telescopes.length">
+                      <dt>{{ overview.telescopes.length > 1 ? 'Telescopes' : 'Telescope' }}</dt>
+                      <dd>{{ overview.telescopes.join(', ') }}</dd>
+                    </template>
+                    <template v-if="overview.cameras.length">
+                      <dt>{{ overview.cameras.length > 1 ? 'Cameras' : 'Camera' }}</dt>
+                      <dd>{{ overview.cameras.join(', ') }}</dd>
+                    </template>
+                    <template v-if="overview.airmass">
+                      <dt>Airmass</dt>
+                      <dd>{{ airmassText }}</dd>
+                    </template>
+                  </dl>
+                </div>
+              </div>
             </v-card-text>
           </v-card>
         </v-col>
 
-        <!-- Data overview: light frames per filter and/or spectra per instrument -->
-        <v-col v-if="hasDataSummary" cols="12" md="7" class="d-flex flex-column">
+        <!-- Data overview: light frames per filter, spectra per instrument, all files per exposure type
+             (the only tab for calibration-only runs) -->
+        <v-col v-if="hasOverview" cols="12" md="7" class="d-flex flex-column">
           <v-card class="uniform-height summary-card">
             <v-card-title class="d-flex align-center">
-              <v-tabs v-if="hasFilterSummary && hasSpectraSummary" v-model="summaryTab" density="compact" color="primary">
-                <v-tab value="filters">Light frames per filter</v-tab>
-                <v-tab value="spectra">Spectra</v-tab>
+              <v-tabs v-if="summaryTabs.length > 1" v-model="summaryTab" density="compact" color="primary">
+                <v-tab v-for="tab in summaryTabs" :key="tab.value" :value="tab.value">{{ tab.title }}</v-tab>
               </v-tabs>
-              <template v-else>{{ hasFilterSummary ? 'Light frames per filter' : 'Spectra per instrument' }}</template>
+              <template v-else>{{ summaryTabs[0]?.title }}</template>
             </v-card-title>
             <v-card-text>
-              <FilterSummaryTable v-if="showFilterSummary" :summary="run.filters" />
-              <SpectraSummaryTable v-else :summary="run.spectra_summary" :show-nights="false" />
+              <FilterSummaryTable v-if="activeSummaryTab === 'filters'" :summary="run.filters" />
+              <SpectraSummaryTable v-else-if="activeSummaryTab === 'spectra'" :summary="run.spectra_summary" :show-nights="false" />
+              <FrameSummaryTable v-else :frames="overview.frames" />
             </v-card-text>
           </v-card>
         </v-col>
@@ -236,8 +252,8 @@
         </v-card>
       </v-dialog>
 
-      <!-- Main Objects Details -->
-      <v-row>
+      <!-- Main Objects Details (hidden when the run has none, e.g. calibration-only runs) -->
+      <v-row v-if="loadingObjects || mainObjectsDetails?.length">
         <v-col cols="12">
           <v-card class="mb-4">
         <v-card-title>Main Objects</v-card-title>
@@ -1025,9 +1041,10 @@ import { formatDateTime } from '@/utils/datetime'
 import { getStatusColor } from '@/utils/status'
 import { ensureBokeh } from '@/utils/bokeh'
 import DataFileQuickActions from '@/components/datafiles/DataFileQuickActions.vue'
-import { exposureTypeColor } from '@/constants/classification'
+import { exposureTypeColor, formatDuration } from '@/constants/classification'
 import FilterChip from '@/components/ui/FilterChip.vue'
 import FilterSummaryTable from '@/components/ui/FilterSummaryTable.vue'
+import FrameSummaryTable from '@/components/ui/FrameSummaryTable.vue'
 import NotesTagsRow from '@/components/ui/NotesTagsRow.vue'
 import SpectraSummaryTable from '@/components/ui/SpectraSummaryTable.vue'
 import { confirmAction } from '@/composables/useConfirm'
@@ -1050,10 +1067,26 @@ const run = ref(null)
 // Data overview next to the basic data: light frames per filter and spectra per instrument (tabs if both)
 const hasFilterSummary = computed(() => !!run.value?.filters?.some(f => f.filter))
 const hasSpectraSummary = computed(() => !!run.value?.spectra_summary?.length)
-const hasDataSummary = computed(() => hasFilterSummary.value || hasSpectraSummary.value)
+const overview = computed(() => ({
+  frames: run.value?.overview?.frames || [],
+  telescopes: run.value?.overview?.telescopes || [],
+  cameras: run.value?.overview?.cameras || [],
+  airmass: run.value?.overview?.airmass || null,
+}))
+const summaryTabs = computed(() => [
+  ...(hasFilterSummary.value ? [{ value: 'filters', title: 'Light frames per filter' }] : []),
+  ...(hasSpectraSummary.value ? [{ value: 'spectra', title: hasFilterSummary.value ? 'Spectra' : 'Spectra per instrument' }] : []),
+  ...(overview.value.frames.length ? [{ value: 'frames', title: 'Frames by type' }] : []),
+])
+const hasOverview = computed(() => summaryTabs.value.length > 0)
 const summaryTab = ref('filters')
-const showFilterSummary = computed(() => hasFilterSummary.value
-  && (!hasSpectraSummary.value || summaryTab.value === 'filters'))
+// The chosen tab, or the first available one (e.g. frames for calibration-only runs)
+const activeSummaryTab = computed(() => (summaryTabs.value.some(t => t.value === summaryTab.value)
+  ? summaryTab.value
+  : summaryTabs.value[0]?.value))
+watch(summaryTabs, (tabs) => {
+  if (tabs.length && !tabs.some(t => t.value === summaryTab.value)) summaryTab.value = tabs[0].value
+})
 const loading = ref(false)
 const error = ref(null)
 const objects = ref([])
@@ -1375,6 +1408,28 @@ const formatTimeOnly = (date) => {
 }
 
 const getExposureTypeColor = exposureTypeColor
+
+// Basic Data: run duration, file counts by format, airmass range of the light frames
+const runDuration = computed(() => {
+  const start = parseUtcDate(run.value?.start_time)
+  const end = parseUtcDate(run.value?.end_time)
+  if (!start || !end || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) return ''
+  return formatDuration((end - start) / 1000)
+})
+
+const filesText = computed(() => {
+  const r = run.value || {}
+  const parts = [[r.n_fits, 'FITS'], [r.n_img, 'images'], [r.n_ser, 'SER videos']]
+    .filter(([n]) => n > 0)
+    .map(([n, label]) => `${n} ${label}`)
+  return parts.length ? parts.join(', ') : String(r.n_datafiles ?? 0)
+})
+
+const airmassText = computed(() => {
+  const a = overview.value.airmass
+  if (!a) return ''
+  return a.min === a.max ? a.min.toFixed(2) : `${a.min.toFixed(2)} – ${a.max.toFixed(2)}`
+})
 
 const formatExposureTime = (seconds) => {
   if (!seconds) return '0s'
@@ -2209,9 +2264,9 @@ const binningOptions = computed(() => {
   display: none;
 }
 
-/* Summary row. From md up the cards sit side by side with equal height: Basic Data sets it
-   (at least 246px); the data overview scrolls inside instead of stretching
-   the row. Below md the cards are stacked and as tall as their content. */
+/* Summary row. From md up the cards sit side by side with equal height: the taller content sets it
+   (no minimum, there is no sky map on this page); long overview tables scroll from 360px.
+   Below md the cards are stacked and as tall as their content. */
 .uniform-height {
   display: flex;
   flex-direction: column;
@@ -2220,11 +2275,10 @@ const binningOptions = computed(() => {
 @media (min-width: 960px) {
   .uniform-height {
     flex: 1 1 auto;
-    min-height: 246px;
   }
 
   .uniform-height.summary-card .v-card-text {
-    contain: size;
+    max-height: 360px;
   }
 }
 
