@@ -590,7 +590,7 @@
 </template>
 
 <script setup>
-import { ITEMS_PER_PAGE_OPTIONS } from '@/utils/pagination'
+import { ITEMS_PER_PAGE_OPTIONS, loadPageSize, savePageSize } from '@/utils/pagination'
 import { ref, onMounted, watch, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useQuerySync } from '@/composables/useQuerySync'
@@ -615,7 +615,8 @@ const router = useRouter()
 const route = useRoute()
 
 const currentPage = ref(1)
-const itemsPerPage = ref(10)
+const PAGE_SIZE_KEY = 'objects'
+const itemsPerPage = ref(loadPageSize(PAGE_SIZE_KEY))
 const totalItems = ref(0)
 const objects = ref([])
 const selected = ref([])
@@ -675,7 +676,7 @@ const serializeQuery = () => {
 const applyQuery = () => {
   const q = route.query
   currentPage.value = parseIntParam(q.page, 1)
-  itemsPerPage.value = parseIntParam(q.pageSize, 10)
+  itemsPerPage.value = parseIntParam(q.pageSize, loadPageSize(PAGE_SIZE_KEY))
   if (truthy(q.q)) search.value = String(q.q)
   if (truthy(q.type)) selectedType.value = String(q.type)
   if (truthy(q.run)) selectedRun.value = { pk: String(q.run), name: String(q.run) }
@@ -885,6 +886,7 @@ const handlePageChange = (newPage) => {
 }
 
 const handleItemsPerPageChange = (value) => {
+  savePageSize(PAGE_SIZE_KEY, itemsPerPage.value)
   currentPage.value = 1
   syncQueryAndFetch()
 }
@@ -1097,7 +1099,7 @@ const { applyQuery: applyQuerySync, syncQueryAndFetch } = useQuerySync(
   { page: currentPage, pageSize: itemsPerPage, q: search, type: selectedType, run: selectedRun, phot: photometryFilter, spec: spectroscopyFilter, nlmin: nLightMin, nlmax: nLightMax, sort: sortBy, desc: sortDesc, ra, dec, radius, runit: radiusUnit },
   [
     { key: 'page', fromQuery: (v) => { const n = parseInt(v); return Number.isFinite(n) && n > 0 ? n : 1 }, defaultValue: 1 },
-    { key: 'pageSize', fromQuery: (v) => { const n = parseInt(v); return Number.isFinite(n) && (n > 0 || n === -1) ? n : 10 }, defaultValue: 10 },
+    { key: 'pageSize', fromQuery: (v) => { const n = parseInt(v); return Number.isFinite(n) && (n > 0 || n === -1) ? n : loadPageSize(PAGE_SIZE_KEY) }, defaultValue: loadPageSize(PAGE_SIZE_KEY) },
     { key: 'q' },
     { key: 'type' },
     { key: 'run', toQuery: (v) => v?.pk || v, fromQuery: (v) => v ? { pk: String(v), name: String(v) } : null },

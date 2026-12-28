@@ -471,7 +471,7 @@
 </template>
 
 <script setup>
-import { ITEMS_PER_PAGE_OPTIONS } from '@/utils/pagination'
+import { ITEMS_PER_PAGE_OPTIONS, loadPageSize, savePageSize } from '@/utils/pagination'
 import { ref, computed, onMounted, watch } from 'vue'
 import { api } from '@/services/api'
 import { formatDateTime, jdToDate } from '@/utils/datetime'
@@ -494,7 +494,8 @@ const selected = ref([])
 const loading = ref(false)
 const error = ref(null)
 const currentPage = ref(1)
-const itemsPerPage = ref(10)
+const PAGE_SIZE_KEY = 'runs'
+const itemsPerPage = ref(loadPageSize(PAGE_SIZE_KEY))
 const totalItems = ref(0)
 const sortKey = ref('-mid_observation_jd')
 const search = ref('')
@@ -665,6 +666,7 @@ const handlePageChange = (newPage) => {
 }
 
 const handleItemsPerPageChange = () => {
+  savePageSize(PAGE_SIZE_KEY, itemsPerPage.value)
   currentPage.value = 1
   syncQueryAndFetch()
 }
@@ -923,7 +925,7 @@ const { applyQuery, syncQueryAndFetch } = useQuerySync(
   { page: currentPage, pageSize: itemsPerPage, q: search, object: objectFilter, status: selectedStatus, phot: photometryFilter, spec: spectroscopyFilter, sort: sortKey },
   [
     { key: 'page', fromQuery: (v) => { const n = parseInt(v); return Number.isFinite(n) && n > 0 ? n : 1 }, toQuery: (v) => v, defaultValue: 1 },
-    { key: 'pageSize', fromQuery: (v) => { const n = parseInt(v); return Number.isFinite(n) && (n > 0 || n === -1) ? n : 10 }, toQuery: (v) => v, defaultValue: 10 },
+    { key: 'pageSize', fromQuery: (v) => { const n = parseInt(v); return Number.isFinite(n) && (n > 0 || n === -1) ? n : loadPageSize(PAGE_SIZE_KEY) }, toQuery: (v) => v, defaultValue: loadPageSize(PAGE_SIZE_KEY) },
     { key: 'q' },
     { key: 'object', toQuery: (v) => v || undefined, fromQuery: (v) => v || '' },
     { key: 'status' },

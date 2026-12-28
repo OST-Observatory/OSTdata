@@ -220,7 +220,7 @@
 </template>
 
 <script setup>
-import { ITEMS_PER_PAGE_OPTIONS } from '@/utils/pagination'
+import { ITEMS_PER_PAGE_OPTIONS, loadPageSize, savePageSize } from '@/utils/pagination'
 import { ref, computed, watch, reactive } from 'vue'
 import { useNotifyStore } from '@/store/notify'
 import { api } from '@/services/api'
@@ -238,7 +238,8 @@ const loading = ref(false)
 const error = ref('')
 const search = ref('')
 const currentPage = ref(1)
-const itemsPerPage = ref(25)
+const PAGE_SIZE_KEY = 'tags'
+const itemsPerPage = ref(loadPageSize(PAGE_SIZE_KEY))
 const totalItems = ref(0)
 const sortKey = ref('name')
 
@@ -310,6 +311,7 @@ const handlePageChange = (newPage) => {
 }
 
 const handleItemsPerPageChange = () => {
+  savePageSize(PAGE_SIZE_KEY, itemsPerPage.value)
   currentPage.value = 1
   syncQueryAndFetch()
 }
@@ -448,7 +450,7 @@ const { applyQuery, syncQueryAndFetch } = useQuerySync(
   { page: currentPage, pageSize: itemsPerPage, q: search, sort: sortKey },
   [
     { key: 'page', fromQuery: (v) => { const n = parseInt(v); return Number.isFinite(n) && n > 0 ? n : 1 }, defaultValue: 1 },
-    { key: 'pageSize', fromQuery: (v) => { const n = parseInt(v); return Number.isFinite(n) && (n > 0 || n === -1) ? n : 25 }, defaultValue: 25 },
+    { key: 'pageSize', fromQuery: (v) => { const n = parseInt(v); return Number.isFinite(n) && (n > 0 || n === -1) ? n : loadPageSize(PAGE_SIZE_KEY) }, defaultValue: loadPageSize(PAGE_SIZE_KEY) },
     { key: 'q' },
     { key: 'sort', defaultValue: 'name' },
   ],

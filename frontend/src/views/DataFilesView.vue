@@ -472,7 +472,7 @@
 </template>
 
 <script setup>
-import { ITEMS_PER_PAGE_OPTIONS } from '@/utils/pagination'
+import { ITEMS_PER_PAGE_OPTIONS, loadPageSize, savePageSize } from '@/utils/pagination'
 import { ref, computed, onMounted, watch } from 'vue'
 import { debounce } from 'lodash'
 import { useRoute, useRouter } from 'vue-router'
@@ -520,7 +520,8 @@ const route = useRoute()
 const router = useRouter()
 const loading = ref(false)
 const items = ref([])
-const itemsPerPage = ref(25)
+const PAGE_SIZE_KEY = 'datafiles'
+const itemsPerPage = ref(loadPageSize(PAGE_SIZE_KEY))
 const currentPage = ref(1)
 const totalItems = ref(0)
 const selected = ref([])
@@ -943,6 +944,7 @@ function handlePageChange(p) {
 }
 
 function handleItemsPerPageChange() {
+  savePageSize(PAGE_SIZE_KEY, itemsPerPage.value)
   currentPage.value = 1
   fetchFiles()
 }
