@@ -90,7 +90,6 @@
                 item-value="value"
                 label="Photometry"
                 prepend-inner-icon="mdi-weather-sunny"
-                single-line
                 hide-details
                 density="comfortable"
                 variant="outlined"
@@ -105,7 +104,6 @@
                 item-value="value"
                 label="Spectroscopy"
                 prepend-inner-icon="mdi-chart-bell-curve"
-                single-line
                 hide-details
                 density="comfortable"
                 variant="outlined"
@@ -576,7 +574,6 @@ const statusItems = [
 ]
 
 const boolFilterItems = [
-  { title: 'Not selected', value: null },
   { title: 'Yes', value: true },
   { title: 'No', value: false },
 ]

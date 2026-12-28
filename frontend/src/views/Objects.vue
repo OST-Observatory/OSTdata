@@ -1,9 +1,10 @@
 <template>
   <v-container fluid class="objects">
       <!-- Header with title -->
-      <div class="d-flex align-center justify-space-between mb-4">
+      <!-- flex-wrap: on narrow screens the bulk action buttons move below the title instead of being cut off -->
+      <div class="d-flex flex-wrap align-center justify-space-between ga-2 mb-4">
         <h1 class="text-headline-large">Objects</h1>
-        <div class="d-flex align-center" style="gap: 8px" v-if="canAdmin">
+        <div class="d-flex flex-wrap align-center" style="gap: 8px" v-if="canAdmin">
           <div class="d-inline-block">
             <v-tooltip :text="(!canPublish || !selected.length) ? (!selected.length ? 'Select objects first' : 'No permission') : 'Publish selected objects'" location="top">
               <template #activator="{ props }">
@@ -137,7 +138,6 @@
                 item-value="value"
                 label="Photometry"
                 prepend-inner-icon="mdi-weather-sunny"
-                single-line
                 hide-details
                 density="comfortable"
                 variant="outlined"
@@ -152,7 +152,6 @@
                 item-value="value"
                 label="Spectroscopy"
                 prepend-inner-icon="mdi-chart-bell-curve"
-                single-line
                 hide-details
                 density="comfortable"
                 variant="outlined"
@@ -708,7 +707,6 @@ const canMerge = computed(() => authStore.hasPerm('users.acl_objects_merge') || 
 const canDelete = computed(() => authStore.hasPerm('users.acl_objects_delete') || authStore.hasPerm('acl_objects_delete'))
 const canPublish = canEdit
 const boolFilterItems = [
-  { title: 'Not selected', value: null },
   { title: 'Yes', value: true },
   { title: 'No', value: false },
 ]

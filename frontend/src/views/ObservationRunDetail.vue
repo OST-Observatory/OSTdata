@@ -3,8 +3,8 @@
       <h1 class="text-headline-large mb-2">{{ run?.name || 'Observation Run' }} <span v-if="dateString" class="text-body-small text-secondary">({{ dateString }})</span></h1>
       <v-row class="mb-4">
         <!-- Basic Data (full width when there is no data overview) -->
-        <v-col cols="12" :md="hasDataSummary ? 5 : 12">
-          <v-card class="uniform-height">
+        <v-col cols="12" :md="hasDataSummary ? 5 : 12" class="d-flex flex-column">
+          <v-card class="uniform-height basic-data-card">
             <v-card-title class="d-flex align-center justify-space-between">
               Basic Data
               <div class="d-flex align-center" style="gap: 8px">
@@ -53,58 +53,41 @@
             </v-card-title>
             <div class="text-body-small text-secondary px-4">Times shown in {{ tzDisplay }}.</div>
             <v-card-text>
-              <v-row>
-                <v-col cols="12" sm="6">
-                  <v-list>
-                    <v-list-item>
-                      <v-list-item-title>Start</v-list-item-title>
-                      <v-list-item-subtitle>{{ formatDate(run?.start_time) }}</v-list-item-subtitle>
-                    </v-list-item>
-                    <v-list-item>
-                      <v-list-item-title>End</v-list-item-title>
-                      <v-list-item-subtitle>{{ formatDate(run?.end_time) }}</v-list-item-subtitle>
-                    </v-list-item>
-                    <v-list-item>
-                      <v-list-item-title>Exposure</v-list-item-title>
-                      <v-list-item-subtitle>{{ formatExposureTime(run?.expo_time) }}</v-list-item-subtitle>
-                    </v-list-item>
-                  </v-list>
-                </v-col>
-                <v-col cols="12" sm="6">
-                  <v-list>
-                    <v-list-item>
-                      <v-list-item-title>Files</v-list-item-title>
-                      <v-list-item-subtitle>{{ run?.n_fits }}/{{ run?.n_img }}/{{ run?.n_ser }}</v-list-item-subtitle>
-                    </v-list-item>
-                    <v-list-item>
-                      <v-list-item-title>Observation Type</v-list-item-title>
-                      <v-list-item-subtitle>
-                        <v-chip
-                          v-if="run?.spectroscopy"
-                          color="primary"
-                          size="small"
-                          variant="tonal"
-                          class="mr-1"
-                        >Spectroscopy</v-chip>
-                        <v-chip
-                          v-if="run?.photometry"
-                          color="primary"
-                          size="small"
-                          variant="tonal"
-                        >Photometry</v-chip>
-                        <span v-if="!run?.spectroscopy && !run?.photometry" class="text-secondary">n/a</span>
-                      </v-list-item-subtitle>
-                    </v-list-item>
-                  </v-list>
-                </v-col>
-              </v-row>
+              <!-- One label/value pair per line (same layout as the object page) -->
+              <dl class="kv-list">
+                <dt>Start</dt>
+                <dd>{{ formatDate(run?.start_time) }}</dd>
+                <dt>End</dt>
+                <dd>{{ formatDate(run?.end_time) }}</dd>
+                <dt>Exposure</dt>
+                <dd>{{ formatExposureTime(run?.expo_time) }}</dd>
+                <dt>Files</dt>
+                <dd>{{ run?.n_fits }}/{{ run?.n_img }}/{{ run?.n_ser }}</dd>
+                <dt>Observation Type</dt>
+                <dd>
+                  <v-chip
+                    v-if="run?.spectroscopy"
+                    color="primary"
+                    size="small"
+                    variant="tonal"
+                    class="mr-1"
+                  >Spectroscopy</v-chip>
+                  <v-chip
+                    v-if="run?.photometry"
+                    color="primary"
+                    size="small"
+                    variant="tonal"
+                  >Photometry</v-chip>
+                  <span v-if="!run?.spectroscopy && !run?.photometry" class="text-secondary">n/a</span>
+                </dd>
+              </dl>
             </v-card-text>
           </v-card>
         </v-col>
 
         <!-- Data overview: light frames per filter and/or spectra per instrument -->
-        <v-col v-if="hasDataSummary" cols="12" md="7">
-          <v-card class="uniform-height">
+        <v-col v-if="hasDataSummary" cols="12" md="7" class="d-flex flex-column">
+          <v-card class="uniform-height summary-card">
             <v-card-title class="d-flex align-center">
               <v-tabs v-if="hasFilterSummary && hasSpectraSummary" v-model="summaryTab" density="compact" color="primary">
                 <v-tab value="filters">Light frames per filter</v-tab>
@@ -2226,10 +2209,23 @@ const binningOptions = computed(() => {
   display: none;
 }
 
+/* Summary row. From md up the cards sit side by side with equal height: Basic Data sets it
+   (at least 246px); the data overview scrolls inside instead of stretching
+   the row. Below md the cards are stacked and as tall as their content. */
 .uniform-height {
-  height: 246px; /* fits the list without scrolling (Vuetify 4 list items; was 260px with Vuetify 3) */
   display: flex;
   flex-direction: column;
+}
+
+@media (min-width: 960px) {
+  .uniform-height {
+    flex: 1 1 auto;
+    min-height: 246px;
+  }
+
+  .uniform-height.summary-card .v-card-text {
+    contain: size;
+  }
 }
 
 .uniform-height .v-card-text {

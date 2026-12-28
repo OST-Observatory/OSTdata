@@ -13,9 +13,10 @@
 
     <!-- Summary Section -->
     <v-row>
-      <!-- Basic Data (wider when there is no data overview) -->
-      <v-col cols="12" :md="hasDataSummary ? 4 : 9">
-        <v-card class="uniform-height">
+      <!-- Basic Data (wider when there is no data overview). From xl the sky map gets the extra width:
+           Basic Data then fits its single-column list exactly instead of leaving space below two columns. -->
+      <v-col cols="12" :md="hasDataSummary ? 4 : 9" :xl="hasDataSummary ? 3 : 9" class="d-flex flex-column">
+        <v-card class="uniform-height basic-data-card">
           <v-card-title class="d-flex justify-space-between align-center">
             Basic Data
             <div class="d-flex align-center" style="gap: 8px">
@@ -72,84 +73,59 @@
             </div>
           </v-card-title>
           <v-card-text>
-            <v-row>
-              <v-col cols="6">
-                <v-list>
-                  <v-list-item>
-                    <v-list-item-title>Right Ascension:</v-list-item-title>
-                    <v-list-item-subtitle class="font-mono">{{ formatRA(object?.ra) }}</v-list-item-subtitle>
-                  </v-list-item>
-                  <v-list-item>
-                    <v-list-item-title>Declination:</v-list-item-title>
-                    <v-list-item-subtitle class="font-mono">{{ formatDec(object?.dec) }}</v-list-item-subtitle>
-                  </v-list-item>
-                  <v-list-item>
-                    <v-list-item-title>Object Type:</v-list-item-title>
-                    <v-list-item-subtitle>{{ object?.object_type_display }}</v-list-item-subtitle>
-                  </v-list-item>
-                  <v-list-item>
-                    <v-list-item-title>Main Target:</v-list-item-title>
-                    <v-list-item-subtitle>
-                      <v-icon :color="object?.is_main ? 'success' : 'error'" size="small">
-                        {{ object?.is_main ? 'mdi-check-circle' : 'mdi-close-circle' }}
-                      </v-icon>
-                      {{ object?.is_main ? 'Yes' : 'No' }}
-                    </v-list-item-subtitle>
-                  </v-list-item>
-                  <v-list-item>
-                    <v-list-item-title>SIMBAD Resolved:</v-list-item-title>
-                    <v-list-item-subtitle>
-                      <v-icon :color="object?.simbad_resolved ? 'success' : 'error'" size="small">
-                        {{ object?.simbad_resolved ? 'mdi-check-circle' : 'mdi-close-circle' }}
-                      </v-icon>
-                      {{ object?.simbad_resolved ? 'Yes' : 'No' }}
-                    </v-list-item-subtitle>
-                  </v-list-item>
-                </v-list>
-              </v-col>
-              <v-col cols="6">
-                <v-list>
-                  <v-list-item>
-                    <v-list-item-title>Spectroscopy:</v-list-item-title>
-                    <v-list-item-subtitle>
-                      <v-icon :color="object?.spectroscopy ? 'success' : 'error'" size="small">
-                        {{ object?.spectroscopy ? 'mdi-check-circle' : 'mdi-close-circle' }}
-                      </v-icon>
-                      {{ object?.spectroscopy ? 'Yes' : 'No' }}
-                    </v-list-item-subtitle>
-                  </v-list-item>
-                  <v-list-item>
-                    <v-list-item-title>Photometry:</v-list-item-title>
-                    <v-list-item-subtitle>
-                      <v-icon :color="object?.photometry ? 'success' : 'error'" size="small">
-                        {{ object?.photometry ? 'mdi-check-circle' : 'mdi-close-circle' }}
-                      </v-icon>
-                      {{ object?.photometry ? 'Yes' : 'No' }}
-                    </v-list-item-subtitle>
-                  </v-list-item>
-                  <v-list-item>
-                    <v-list-item-title>Total Exposure Time:</v-list-item-title>
-                    <v-list-item-subtitle>{{ totalExposureTime }}s</v-list-item-subtitle>
-                  </v-list-item>
-                  <v-list-item>
-                    <v-list-item-title>Public:</v-list-item-title>
-                    <v-list-item-subtitle>
-                      <v-icon :color="object?.is_public ? 'success' : 'error'" size="small">
-                        {{ object?.is_public ? 'mdi-check-circle' : 'mdi-close-circle' }}
-                      </v-icon>
-                      {{ object?.is_public ? 'Yes' : 'No' }}
-                    </v-list-item-subtitle>
-                  </v-list-item>
-                </v-list>
-              </v-col>
-            </v-row>
+            <!-- Label/value pairs in two groups: side by side on wide cards, stacked on narrow ones -->
+            <div class="kv-groups">
+              <div class="kv-groups__grid">
+                <dl class="kv-list">
+                  <dt>Right Ascension</dt>
+                  <dd class="font-mono">{{ formatRA(object?.ra) }}</dd>
+                  <dt>Declination</dt>
+                  <dd class="font-mono">{{ formatDec(object?.dec) }}</dd>
+                  <template v-if="galacticCoords">
+                    <dt>Galactic l, b</dt>
+                    <dd class="font-mono">{{ galacticCoords }}</dd>
+                  </template>
+                  <dt>Object Type</dt>
+                  <dd>{{ object?.object_type_display }}</dd>
+                  <dt>SIMBAD Resolved</dt>
+                  <dd>
+                    <v-icon :color="object?.simbad_resolved ? 'success' : 'error'" size="small">{{ object?.simbad_resolved ? 'mdi-check-circle' : 'mdi-close-circle' }}</v-icon>
+                    {{ object?.simbad_resolved ? 'Yes' : 'No' }}
+                  </dd>
+                  <dt>Main Target</dt>
+                  <dd>
+                    <v-icon :color="object?.is_main ? 'success' : 'error'" size="small">{{ object?.is_main ? 'mdi-check-circle' : 'mdi-close-circle' }}</v-icon>
+                    {{ object?.is_main ? 'Yes' : 'No' }}
+                  </dd>
+                </dl>
+                <dl class="kv-list">
+                  <dt>Observation Runs</dt>
+                  <dd>{{ observationRuns.length ?? 0 }}</dd>
+                  <dt>Observed</dt>
+                  <dd>{{ observedPeriod }}</dd>
+                  <dt>Light Frames</dt>
+                  <dd>{{ object?.n_light ?? '—' }}<span v-if="object?.n_light" class="text-medium-emphasis"> ({{ totalExposureTime }})</span></dd>
+                  <dt>Observation Type</dt>
+                  <dd>
+                    <v-chip v-if="object?.photometry" color="primary" size="small" variant="tonal" class="mr-1">Photometry</v-chip>
+                    <v-chip v-if="object?.spectroscopy" color="primary" size="small" variant="tonal">Spectroscopy</v-chip>
+                    <span v-if="!object?.photometry && !object?.spectroscopy" class="text-medium-emphasis">n/a</span>
+                  </dd>
+                  <dt>Public</dt>
+                  <dd>
+                    <v-icon :color="object?.is_public ? 'success' : 'error'" size="small">{{ object?.is_public ? 'mdi-check-circle' : 'mdi-close-circle' }}</v-icon>
+                    {{ object?.is_public ? 'Yes' : 'No' }}
+                  </dd>
+                </dl>
+              </div>
+            </div>
           </v-card-text>
         </v-card>
       </v-col>
 
       <!-- Data overview: light frames per filter and/or spectra per instrument -->
-      <v-col v-if="hasDataSummary" cols="12" md="5">
-        <v-card class="uniform-height">
+      <v-col v-if="hasDataSummary" cols="12" md="5" class="d-flex flex-column">
+        <v-card class="uniform-height summary-card">
           <v-card-title class="d-flex align-center">
             <v-tabs v-if="hasFilterSummary && hasSpectraSummary" v-model="summaryTab" density="compact" color="primary">
               <v-tab value="filters">Light frames per filter</v-tab>
@@ -165,8 +141,8 @@
       </v-col>
 
       <!-- Sky map or solar-system preview image -->
-      <v-col cols="12" md="3">
-        <v-card class="uniform-height">
+      <v-col cols="12" md="3" :xl="hasDataSummary ? 4 : 3" class="d-flex flex-column">
+        <v-card class="uniform-height sky-map-card">
           <v-card-title>{{ shouldShowSolarImage ? '' : 'Sky Map' }}</v-card-title>
           <v-card-text class="map-panel-body">
             <div v-if="shouldShowSolarImage" class="solar-object-image-wrap">
@@ -1326,7 +1302,9 @@ import { useNotifyStore } from '@/store/notify'
 import { buildDownloadPrepMessage } from '@/config/downloadJobs'
 import { pollDownloadJobUntilReady } from '@/utils/downloadJobPoll'
 import DataFileQuickActions from '@/components/datafiles/DataFileQuickActions.vue'
-import { exposureTypeColor } from '@/constants/classification'
+import { exposureTypeColor, formatDuration } from '@/constants/classification'
+import { equatorialToGalactic } from '@/utils/coordinates'
+import { formatDateOnly, parseApiDateTime } from '@/utils/datetime'
 import TagChip from '@/components/ui/TagChip.vue'
 import FilterChip from '@/components/ui/FilterChip.vue'
 import FilterSummaryTable from '@/components/ui/FilterSummaryTable.vue'
@@ -1444,12 +1422,32 @@ const reanalyseLoading = ref(false)
 
 // Computed properties
 const isAuthenticated = computed(() => authStore.isAuthenticated)
-const totalExposureTime = computed(() => {
-  if (!dataFiles.value.length) return '0.0'
-  const total = dataFiles.value
-    .filter(file => file.exposure_type === 'LI')
-    .reduce((sum, file) => sum + (file.exptime || 0), 0)
-  return total.toFixed(1)
+// Light frames by effective exposure type, summed on the server (the loaded file list may be partial)
+const totalExposureTime = computed(() => formatDuration(object.value?.light_expo_time))
+
+const hasCoordinates = (o) => o && o.ra != null && o.dec != null && o.ra !== -1 && o.dec !== -1
+
+// Galactic coordinates (IAU 1958 / J2000 pole), not meaningful for solar system objects
+const galacticCoords = computed(() => {
+  const o = object.value
+  if (!hasCoordinates(o) || isSolarSystemObject.value) return ''
+  const { l, b } = equatorialToGalactic(o.ra, o.dec)
+  return `${l.toFixed(2)}°, ${b >= 0 ? '+' : ''}${b.toFixed(2)}°`
+})
+
+// First start and last end of the runs this object appears in
+const observedPeriod = computed(() => {
+  const runs = Array.isArray(observationRuns.value) ? observationRuns.value : []
+  const times = (field) => runs
+    .map(r => parseApiDateTime(r?.[field]))
+    .filter(d => d && !Number.isNaN(d.getTime()))
+    .map(d => d.getTime())
+  const starts = times('start_time')
+  const ends = times('end_time')
+  if (!starts.length) return '—'
+  const first = formatDateOnly(new Date(Math.min(...starts)))
+  const last = formatDateOnly(new Date(Math.max(...(ends.length ? ends : starts))))
+  return first === last ? first : `${first} – ${last}`
 })
 
 const internalIdentifiers = computed(() => {
@@ -2668,10 +2666,30 @@ watch(object, (val) => {
   overflow-y: auto;
 }
 
+/* Summary row. From md up the cards sit side by side with equal height: Basic Data sets it
+   (at least 330px for the sky map); the data overview scrolls inside instead of stretching
+   the row. Below md the cards are stacked and as tall as their content. */
 .uniform-height {
-  height: 330px; /* fits the list without scrolling (Vuetify 4 list items; was 340px with Vuetify 3) */
   display: flex;
   flex-direction: column;
+}
+
+@media (min-width: 960px) {
+  .uniform-height {
+    flex: 1 1 auto;
+    min-height: 330px;
+  }
+
+  .uniform-height.summary-card .v-card-text {
+    contain: size;
+  }
+}
+
+/* Stacked cards (below md): the sky map still needs a fixed height */
+@media (max-width: 959.98px) {
+  .uniform-height.sky-map-card {
+    height: 330px;
+  }
 }
 
 .uniform-height .v-card-text {

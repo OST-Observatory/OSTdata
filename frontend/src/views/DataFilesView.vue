@@ -1,10 +1,22 @@
 <template>
   <v-container fluid class="py-4">
-    <div class="d-flex align-center justify-space-between mb-4">
+    <div class="d-flex flex-wrap align-center justify-space-between ga-2 mb-4">
       <h1 class="text-headline-small">Data Files</h1>
-      <v-btn color="primary" variant="outlined" prepend-icon="mdi-refresh" :loading="loading" @click="fetchFiles">
-        Refresh
-      </v-btn>
+      <div class="d-flex flex-wrap align-center ga-4">
+        <!-- Detail columns: file type and header / classifier / manual exposure type (on by default in the review presets) -->
+        <v-switch
+          v-model="showClassificationDetails"
+          label="Detail columns"
+          color="primary"
+          density="compact"
+          hide-details
+          inset
+          class="flex-grow-0"
+        />
+        <v-btn color="primary" variant="outlined" prepend-icon="mdi-refresh" :loading="loading" @click="fetchFiles">
+          Refresh
+        </v-btn>
+      </div>
     </div>
 
     <!-- Presets: predefined filter sets for classification review (filters can be refined afterwards) -->
@@ -245,6 +257,12 @@
             <template #activator="{ props }">
               <v-icon v-bind="props" size="x-small" class="ml-1" icon="mdi-tag-text-outline" />
             </template>
+          </v-tooltip>
+          <v-tooltip v-if="!showClassificationDetails && exposureSourcesDiffer(item)" location="top">
+            <template #activator="{ props }">
+              <v-icon v-bind="props" size="x-small" class="ml-1" color="warning" icon="mdi-call-split" :aria-label="exposureSourcesText(item)" />
+            </template>
+            {{ exposureSourcesText(item) }}
           </v-tooltip>
         </template>
 
@@ -589,6 +607,13 @@ const visiblePresets = computed(() => PRESETS.filter(p => !p.perm
   || (p.perm === 'spectrograph' && canSpectrograph.value)
   || (p.perm === 'classification' && canEditClassification.value)))
 const activePreset = ref('all')
+// Detail columns (file type, exposure type sources): default per preset, the switch overrides it until the next preset change
+const DETAIL_PRESETS = ['exposure_review', 'disagreement', 'invalid']
+const classificationDetailsChoice = ref(null)
+const showClassificationDetails = computed({
+  get: () => classificationDetailsChoice.value ?? DETAIL_PRESETS.includes(activePreset.value),
+  set: (v) => { classificationDetailsChoice.value = v },
+})
 const suggestionPanel = ref(null)
 const showSuggestions = computed(() => !!filters.value.has_spectrograph_suggestion)
 
@@ -598,21 +623,23 @@ const exposureTypeItems = EXPOSURE_TYPE_ITEMS
 
 const headers = computed(() => [
   { title: 'File Name', key: 'file_name', sortable: true },
-  { title: 'Run', key: 'observation_run_name', sortable: true, width: '140px', maxWidth: '140px' },
-  { title: 'File Type', key: 'file_type', sortable: true },
+  { title: 'Run', key: 'observation_run_name', sortable: true, maxWidth: '140px' },
+  ...(showClassificationDetails.value ? [{ title: 'File Type', key: 'file_type', sortable: true }] : []),
   { title: 'Target', key: 'main_target', sortable: true },
   { title: 'Instrument', key: 'instrument', sortable: true },
   { title: 'Filter', key: 'filter', sortable: true },
-  {
-    title: 'Exposure Type',
-    align: 'center',
-    children: [
-      { title: 'Header', key: 'exposure_type', sortable: true },
-      { title: 'Classifier', key: 'exposure_type_ml', sortable: true },
-      { title: 'Manual', key: 'exposure_type_user', sortable: true },
-      { title: 'Effective', key: 'effective_exposure_type', sortable: false },
-    ],
-  },
+  showClassificationDetails.value
+    ? {
+        title: 'Exposure Type',
+        align: 'center',
+        children: [
+          { title: 'Header', key: 'exposure_type', sortable: true },
+          { title: 'Classifier', key: 'exposure_type_ml', sortable: true },
+          { title: 'Manual', key: 'exposure_type_user', sortable: true },
+          { title: 'Effective', key: 'effective_exposure_type', sortable: false },
+        ],
+      }
+    : { title: 'Exposure Type', key: 'effective_exposure_type', sortable: false },
   { title: 'Exp. Time', key: 'exptime', sortable: true },
   { title: 'Plate', key: 'plate_solved', sortable: true },
   { title: 'Spectr.', key: 'spectrograph', sortable: true },
@@ -798,9 +825,28 @@ function filtersFromQuery(query) {
   return f
 }
 
+// Compact exposure type column: flag files whose header, classifier and manual label disagree
+function exposureSourcesDiffer(item) {
+  const values = [item.exposure_type, item.exposure_type_ml, item.exposure_type_user].filter(v => v && v !== 'UK')
+  return new Set(values).size > 1
+}
+
+function exposureSourcesText(item) {
+  const part = (label, code, display) => `${label}: ${display || code || '—'}`
+  const conf = item.exposure_type_ml && item.exposure_type_ml_confidence != null
+    ? ` (${(item.exposure_type_ml_confidence * 100).toFixed(1)} %)`
+    : ''
+  return [
+    part('Header', item.exposure_type, item.exposure_type_display),
+    part('Classifier', item.exposure_type_ml, item.exposure_type_ml_display) + conf,
+    part('Manual', item.exposure_type_user, item.exposure_type_user_display),
+  ].join(' · ')
+}
+
 function applyPreset(key) {
   const preset = PRESETS.find(p => p.key === key) || PRESETS[0]
   activePreset.value = preset.key
+  classificationDetailsChoice.value = null
   filters.value = { ...emptyFilters(), ...preset.filters }
   selected.value = []
   currentPage.value = 1
@@ -1258,6 +1304,9 @@ onMounted(() => {
 /* The global table style hides overflow; scroll horizontally when the columns do not fit */
 .datafiles-table :deep(.v-table__wrapper) { overflow-x: auto; }
 .datafiles-table :deep(th) { white-space: nowrap; }
+/* Many columns: half the default cell padding so the table fits the regular content width */
+.datafiles-table :deep(th),
+.datafiles-table :deep(td) { padding-inline: 8px; }
 .suggestion-cell { min-width: 200px; }
 .preview-container { min-height: 200px; }
 .preview-placeholder { min-height: 200px; }
