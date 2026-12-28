@@ -127,6 +127,14 @@ a.table-link:hover::after {
   min-width: 0;
 }
 
+/* Values made of chips: wrap with a gap instead of touching each other */
+.kv-list dd.kv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
 .kv-list dd .v-icon {
   vertical-align: -3px;
 }

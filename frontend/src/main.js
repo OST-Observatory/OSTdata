@@ -1,10 +1,11 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
+// Vuetify first: its styles declare the order of the CSS cascade layers (vuetify-core before
+// vuetify-components). Importing App first put component styles ahead of it, so the core reset
+// (e.g. `button { font: inherit }`) overrode component rules such as the button font sizes.
+import vuetify from './plugins/vuetify'
 import App from './App.vue'
 import router from './router'
-
-// Vuetify
-import vuetify from './plugins/vuetify'
 
 const app = createApp(App)
 const pinia = createPinia()

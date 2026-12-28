@@ -106,8 +106,8 @@
                   <dt>Light Frames</dt>
                   <dd>{{ object?.n_light ?? '—' }}<span v-if="object?.n_light" class="text-medium-emphasis"> ({{ totalExposureTime }})</span></dd>
                   <dt>Observation Type</dt>
-                  <dd>
-                    <v-chip v-if="object?.photometry" color="primary" size="small" variant="tonal" class="mr-1">Photometry</v-chip>
+                  <dd class="kv-chips">
+                    <v-chip v-if="object?.photometry" color="primary" size="small" variant="tonal">Photometry</v-chip>
                     <v-chip v-if="object?.spectroscopy" color="primary" size="small" variant="tonal">Spectroscopy</v-chip>
                     <span v-if="!object?.photometry && !object?.spectroscopy" class="text-medium-emphasis">n/a</span>
                   </dd>

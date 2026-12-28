@@ -66,8 +66,8 @@
                       <dd>{{ runDuration }}</dd>
                     </template>
                     <dt>Observation Type</dt>
-                    <dd>
-                      <v-chip v-if="run?.photometry" color="primary" size="small" variant="tonal" class="mr-1">Photometry</v-chip>
+                    <dd class="kv-chips">
+                      <v-chip v-if="run?.photometry" color="primary" size="small" variant="tonal">Photometry</v-chip>
                       <v-chip v-if="run?.spectroscopy" color="primary" size="small" variant="tonal">Spectroscopy</v-chip>
                       <span v-if="!run?.spectroscopy && !run?.photometry" class="text-medium-emphasis">
                         {{ run?.calibration_only ? 'Calibration frames only' : 'n/a' }}
@@ -347,8 +347,10 @@
                 </span>
                 <v-btn
                   size="small"
+                  density="default"
                   variant="tonal"
                   color="primary"
+                  prepend-icon="mdi-database-search"
                   :loading="computingAuxObjects || auxObjectsStatus === 'pending'"
                   :disabled="loadingAuxObjects"
                   @click="refreshAuxObjects"
