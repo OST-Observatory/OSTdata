@@ -311,7 +311,7 @@ const handleItemsPerPageChange = () => {
   syncQueryAndFetch()
 }
 
-import { debounce } from 'lodash'
+import { debounce } from '@/utils/debounce'
 const debouncedSyncTags = debounce(() => {
   syncQueryAndFetch()
 }, 300)

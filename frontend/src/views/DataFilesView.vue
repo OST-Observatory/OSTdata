@@ -484,7 +484,7 @@
 <script setup>
 import { ITEMS_PER_PAGE_OPTIONS, loadPageSize, savePageSize, formatPaginationInfo } from '@/utils/pagination'
 import { ref, computed, onMounted, watch } from 'vue'
-import { debounce } from 'lodash'
+import { debounce } from '@/utils/debounce'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/store/auth'

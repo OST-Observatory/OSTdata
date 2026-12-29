@@ -634,7 +634,7 @@ const fetchRuns = async () => {
   }
 }
 // Debounced sync for text inputs
-import { debounce } from 'lodash'
+import { debounce } from '@/utils/debounce'
 const debouncedSyncRuns = debounce(() => {
   syncQueryAndFetch()
 }, 300)

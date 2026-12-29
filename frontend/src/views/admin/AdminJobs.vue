@@ -335,7 +335,7 @@
 
   <script setup>
   import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
-  import { debounce } from 'lodash'
+  import { debounce } from '@/utils/debounce'
   import { api } from '@/services/api'
   import LoadingState from '@/components/ui/LoadingState.vue'
   import EmptyState from '@/components/ui/EmptyState.vue'
