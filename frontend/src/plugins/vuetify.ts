@@ -163,10 +163,11 @@ const darkTheme: ThemeDefinition = {
     info: '#66bdea',
     'on-info': '#0c1824',
 
-    // Layered surfaces (clear steps above background)
-    background: '#1a2433',
+    // Layered surfaces (clear steps above background): a deep night background, cards set apart by
+    // their lighter surface rather than by bright outlines
+    background: '#131b27',
     'on-background': '#d4deec',
-    surface: '#243247',
+    surface: '#1f2b3d',
     'on-surface': '#eef3fa',
     'surface-bright': '#2f3f56',
     'on-surface-bright': '#f4f7fc',

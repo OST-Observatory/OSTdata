@@ -8,9 +8,10 @@
   --ost-surface-outline-strong: rgba(var(--v-theme-on-surface), 0.24);
 }
 
+/* Dark theme: soft outlines, the surface steps (background -> card) carry the separation */
 .v-theme--dark {
-  --ost-surface-outline: rgba(var(--v-theme-on-surface), 0.34);
-  --ost-surface-outline-strong: rgba(var(--v-theme-on-surface), 0.46);
+  --ost-surface-outline: rgba(var(--v-theme-on-surface), 0.14);
+  --ost-surface-outline-strong: rgba(var(--v-theme-on-surface), 0.22);
 }
 
 /* Cards & sheets (skip flat/text/plain and transparent helpers) */

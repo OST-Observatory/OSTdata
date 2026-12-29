@@ -539,10 +539,14 @@ const isActive = (base: string) => {
     rgb(var(--v-theme-background));
 }
 
+/* Same night-sky gradient as the app bar (both themes), so bar and footer frame the page alike;
+   the links stay above 4.5:1 on the lightest part */
 .footer {
-  background-color: rgb(var(--v-theme-chrome));
+  background:
+    radial-gradient(ellipse 40% 140% at 85% 100%, rgba(102, 189, 234, 0.12), transparent 70%),
+    linear-gradient(90deg, #0d2238 0%, #163759 55%, #1e4c76 100%);
   color: rgb(var(--v-theme-on-chrome));
-  border-top: var(--v-theme-app-bar-border);
+  border-top: 1px solid rgba(102, 189, 234, 0.18);
   padding: 16px 0;
   transition: opacity 0.3s;
   opacity: 0;
