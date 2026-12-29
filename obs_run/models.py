@@ -541,6 +541,8 @@ class DataFile(models.Model):
     class Meta:
         indexes = [
             models.Index(fields=['observation_run'], name='df_run_idx'),
+            # First/last file of a run by HJD (run start/end time subqueries of the run list)
+            models.Index(fields=['observation_run', 'hjd'], name='df_run_hjd_idx'),
             models.Index(fields=['file_type'], name='df_file_type_idx'),
             models.Index(fields=['exposure_type'], name='df_expo_type_idx'),
             models.Index(fields=['exposure_type_ml'], name='df_expo_type_ml_idx'),

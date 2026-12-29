@@ -1,4 +1,4 @@
-# Deploy note: shared Redis cache and persistent DB connections
+# Deploy note: shared Redis cache, persistent DB connections, run/HJD index
 
 Branch `perf/api-queries` (2026-12). Settings: `ostdata/cache_config.py`, `ostdata/settings_production.py`.
 
@@ -52,8 +52,12 @@ dozen or two extra connections are normal; `max_connections` is usually 100.
 
 ```bash
 git pull   # branch merged into main
+python manage.py migrate obs_run   # 0029: index DataFile(observation_run, hjd)
 sudo systemctl restart gunicorn_ostdata celery celery-beat
 ```
+
+The index build blocks writes to the DataFile table for its duration (seconds for a few hundred thousand
+rows); deploy outside an ingest, or stop the watchdog/Celery worker for that moment.
 
 All three must restart: the settings are read at process start.
 
