@@ -7,7 +7,7 @@ compute_public_dashboard_stats() and the same cache key; the view only computes 
 """
 from datetime import datetime, timedelta, timezone
 
-from django.core.cache import cache
+from django.core.cache import caches
 from django.db.models import Count, Min, Q, Sum
 
 from objects.models import Object
@@ -177,21 +177,21 @@ def compute_public_dashboard_stats():
 def refresh_public_dashboard_stats():
     """Compute the statistics and store them in the cache; returns the statistics."""
     stats = compute_public_dashboard_stats()
-    cache.set(DASHBOARD_CACHE_KEY, stats, timeout=DASHBOARD_CACHE_TTL)
+    caches['shared'].set(DASHBOARD_CACHE_KEY, stats, timeout=DASHBOARD_CACHE_TTL)
     return stats
 
 
 def get_public_dashboard_stats():
     """Cached statistics; computed (and cached) on a cache miss."""
     try:
-        cached = cache.get(DASHBOARD_CACHE_KEY)
+        cached = caches['shared'].get(DASHBOARD_CACHE_KEY)
     except Exception:
         cached = None
     if cached:
         return cached
     stats = compute_public_dashboard_stats()
     try:
-        cache.set(DASHBOARD_CACHE_KEY, stats, timeout=DASHBOARD_CACHE_TTL)
+        caches['shared'].set(DASHBOARD_CACHE_KEY, stats, timeout=DASHBOARD_CACHE_TTL)
     except Exception:
         pass
     return stats

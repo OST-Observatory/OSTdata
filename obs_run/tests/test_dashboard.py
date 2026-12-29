@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 
 from django.contrib.auth import get_user_model
-from django.core.cache import cache
+from django.core.cache import caches
 from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -35,7 +35,7 @@ def _file(run, exposure_type='LI', exptime=60.0, file_size=1000, **kwargs):
 
 class DashboardStatsTest(TestCase):
     def setUp(self):
-        cache.clear()
+        caches['shared'].clear()
         self.run_old = ObservationRun.objects.create(
             name='run_old', is_public=True, mid_observation_jd=_jd(2024, 1, 10), reduction_status='FR')
         self.run_new = ObservationRun.objects.create(
@@ -107,7 +107,7 @@ class DashboardStatsTest(TestCase):
 
     def test_task_and_view_share_the_cache_entry(self):
         refresh_dashboard_stats.apply()
-        cached = cache.get(DASHBOARD_CACHE_KEY)
+        cached = caches['shared'].get(DASHBOARD_CACHE_KEY)
         self.assertIsNotNone(cached)
         ObservationRun.objects.create(name='later', is_public=True)
         # Served from the cache filled by the task, not recomputed
@@ -123,7 +123,7 @@ class DashboardAttentionTest(APITestCase):
     url = '/api/admin/dashboard/attention/'
 
     def setUp(self):
-        cache.clear()
+        caches['shared'].clear()
         run = ObservationRun.objects.create(name='r1', is_public=False, reduction_status='ER')
         _file(run, 'UK')
         _file(run, 'LI', plate_solve_error='no solution')

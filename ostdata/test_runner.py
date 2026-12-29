@@ -1,5 +1,5 @@
 """Test runner that isolates the cache between tests and keeps tests away from a developer's Redis."""
-from django.core.cache import cache
+from django.core.cache import caches
 from django.test.runner import DiscoverRunner
 from django.test.utils import override_settings
 
@@ -12,7 +12,8 @@ class CacheIsolatingResultMixin:
     """
 
     def startTest(self, test):
-        cache.clear()
+        for cache in caches.all():
+            cache.clear()
         super().startTest(test)
 
 

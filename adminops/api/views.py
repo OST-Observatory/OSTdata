@@ -271,8 +271,9 @@ def admin_dashboard_attention(request):
     Only items the user has an ACL for are returned; counts are cached for 5 minutes (not user-specific:
     the admin data file list is not limited by run visibility either).
     """
-    from django.core.cache import cache
+    from django.core.cache import caches
 
+    cache = caches['shared']  # same counts for all web workers
     items = []
     for key, label, acls, count_fn, link, severity in _ATTENTION_ITEMS:
         if not any(user_has_acl(request.user, acl) for acl in acls):

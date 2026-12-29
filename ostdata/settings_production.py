@@ -1,4 +1,5 @@
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 import environ
 
@@ -18,7 +19,42 @@ DATABASES = {
         'PASSWORD': env("DATABASE_PASSWORD"),
         'HOST': env("DATABASE_HOST"),
         'PORT': env("DATABASE_PORT"),
+        # Keep connections open across requests instead of connecting (and authenticating) per request;
+        # checked before reuse, so a restarted PostgreSQL does not cause errors. 0: close after each request
+        'CONN_MAX_AGE': env.int('CONN_MAX_AGE', default=60),
+        'CONN_HEALTH_CHECKS': True,
     }
+}
+
+
+def _shared_cache_location():
+    """SHARED_CACHE_URL, else database 2 of the Redis used as Celery broker, else '' (no Redis)."""
+    explicit = env.str('SHARED_CACHE_URL', default='').strip()
+    if explicit:
+        return explicit
+    broker = env.str('CELERY_BROKER_URL', default='redis://localhost:6379/0')
+    if not broker.startswith(('redis://', 'rediss://')):
+        return ''
+    # Own database: Django's cache.clear() flushes the whole database (0 is the broker, 1 the results)
+    return urlunsplit(urlsplit(broker)._replace(path='/2'))
+
+
+# 'shared' cache (see settings_base.py) in Redis, so the dashboard statistics precomputed by Celery
+# reach all Gunicorn workers. 'default' stays per process (throttle counters unchanged).
+_shared_location = _shared_cache_location()
+CACHES = {
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
+    'shared': (
+        {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': _shared_location,
+            'KEY_PREFIX': 'ostdata',  # several projects may share the Redis server
+            # Fail fast when Redis is unreachable; callers fall back to computing the value
+            'OPTIONS': {'socket_connect_timeout': 2, 'socket_timeout': 2},
+        }
+        if _shared_location
+        else {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'ostdata-shared'}
+    ),
 }
 
 FORCE_SCRIPT_NAME = '/data_archive'
