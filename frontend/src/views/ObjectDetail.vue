@@ -13,9 +13,11 @@
 
     <!-- Summary Section -->
     <v-row>
-      <!-- Basic Data (wider when there is no data overview). From xl the sky map gets the extra width:
-           Basic Data then fits its single-column list exactly instead of leaving space below two columns. -->
-      <v-col cols="12" :md="hasDataSummary ? 4 : 9" :xl="hasDataSummary ? 3 : 9" class="d-flex flex-column">
+      <!-- Basic Data (wider when there is no data overview). md (960-1279px, container max. 900px):
+           Basic Data + sky map side by side, the data overview gets its own row below (three cards would
+           be ~260px each: values wrapped, the filter table cut off). From lg all three in one row; from xl
+           the sky map gets the extra width, Basic Data then fits its single-column list exactly. -->
+      <v-col cols="12" :md="hasDataSummary ? 6 : 9" :lg="hasDataSummary ? 4 : 9" :xl="hasDataSummary ? 3 : 9" class="d-flex flex-column">
         <v-card class="uniform-height basic-data-card">
           <v-card-title class="d-flex justify-space-between align-center">
             Basic Data
@@ -124,7 +126,7 @@
       </v-col>
 
       <!-- Data overview: light frames per filter and/or spectra per instrument -->
-      <v-col v-if="hasDataSummary" cols="12" md="5" class="d-flex flex-column">
+      <v-col v-if="hasDataSummary" cols="12" lg="5" class="d-flex flex-column order-md-last order-lg-0">
         <v-card class="uniform-height summary-card">
           <v-card-title class="d-flex align-center">
             <v-tabs v-if="hasFilterSummary && hasSpectraSummary" v-model="summaryTab" density="compact" color="primary">
@@ -141,7 +143,7 @@
       </v-col>
 
       <!-- Sky map or solar-system preview image -->
-      <v-col cols="12" md="3" :xl="hasDataSummary ? 4 : 3" class="d-flex flex-column">
+      <v-col cols="12" :md="hasDataSummary ? 6 : 3" :lg="3" :xl="hasDataSummary ? 4 : 3" class="d-flex flex-column">
         <v-card class="uniform-height sky-map-card">
           <v-card-title>{{ shouldShowSolarImage ? '' : 'Sky Map' }}</v-card-title>
           <v-card-text class="map-panel-body">
@@ -2666,9 +2668,10 @@ watch(object, (val) => {
   overflow-y: auto;
 }
 
-/* Summary row. From md up the cards sit side by side with equal height: Basic Data sets it
-   (at least 330px for the sky map); the data overview scrolls inside instead of stretching
-   the row. Below md the cards are stacked and as tall as their content. */
+/* Summary row. From md up the cards in a row have equal height (at least 330px for the sky map);
+   from lg, where all three sit side by side, Basic Data sets the height and the data overview
+   scrolls inside instead of stretching the row. At md the data overview has its own row and is as
+   tall as its content; below md all cards are stacked and as tall as their content. */
 .uniform-height {
   display: flex;
   flex-direction: column;
@@ -2680,6 +2683,15 @@ watch(object, (val) => {
     min-height: 330px;
   }
 
+}
+
+@media (min-width: 960px) and (max-width: 1279.98px) {
+  .uniform-height.summary-card {
+    min-height: 0;
+  }
+}
+
+@media (min-width: 1280px) {
   .uniform-height.summary-card .v-card-text {
     contain: size;
   }

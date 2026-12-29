@@ -3,7 +3,8 @@
     <thead>
       <tr>
         <th scope="col">Filter</th>
-        <th scope="col" class="text-right">Light frames</th>
+        <!-- The card title says "Light frames per filter"; the short label keeps the table narrow -->
+        <th scope="col" class="text-right">Frames</th>
         <th scope="col" class="text-right">Exposure</th>
         <th v-if="showNights" scope="col" class="text-right">Nights</th>
       </tr>
@@ -36,3 +37,12 @@ const props = defineProps({
 
 const rows = computed(() => (Array.isArray(props.summary) ? props.summary : []))
 </script>
+
+<style scoped>
+/* Narrow cells so all four columns fit narrow cards and phones without horizontal scrolling */
+.filter-summary :deep(th),
+.filter-summary :deep(td) {
+  padding-inline: 8px !important;
+  white-space: nowrap;
+}
+</style>
