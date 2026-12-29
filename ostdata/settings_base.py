@@ -239,6 +239,38 @@ CELERY_BROKER_URL = env.str('CELERY_BROKER_URL', default='redis://localhost:6379
 CELERY_RESULT_BACKEND = env.str('CELERY_RESULT_BACKEND', default='redis://localhost:6379/1')
 CELERY_RESULT_EXTENDED = True
 CELERY_BEAT_SCHEDULE = {}
+
+# Optional second queue for long maintenance/background tasks (docs/deploy/celery-queues.md): plate solving
+# (up to PLATE_SOLVING_TIMEOUT_SECONDS per file), filesystem scans and hash checks, SIMBAD batches. On the
+# default queue they can occupy every worker process while users wait for download ZIPs. Empty (default):
+# all tasks on the default queue as before. Set only together with a worker consuming that queue
+# (celery -A ostdata worker -Q <name>), else these tasks wait forever.
+CELERY_BACKGROUND_QUEUE = env.str('CELERY_BACKGROUND_QUEUE', default='').strip()
+CELERY_BACKGROUND_TASKS = (
+    'obs_run.tasks.plate_solve_pending_files',
+    'obs_run.tasks.plate_solve_selected_files',
+    'obs_run.tasks.re_evaluate_plate_solved_files',
+    'obs_run.tasks.reconcile_filesystem',
+    'obs_run.tasks.scan_missing_filesystem',
+    'obs_run.tasks.cleanup_orphans_and_hashcheck',
+    'obs_run.tasks.cleanup_orphan_objects',
+    'obs_run.tasks.unlink_non_light_datafiles_from_objects',
+    'obs_run.tasks.process_aux_objects_queue',
+    'obs_run.tasks.retry_simbad_objects',
+    'obs_run.tasks.recompute_spectrograph_suggestions',
+    'obs_run.tasks.check_data_files',
+    'obs_run.tasks.sync_ai_notices',
+    'obs_run.tasks.cleanup_preview_cache',
+    'obs_run.tasks.cleanup_expired_downloads',
+    'adminops.tasks.pseudonymise_old_audit_data',
+    'users.tasks.clear_expired_sessions',
+    'users.tasks.deactivate_departed_ldap_users',
+)
+# Default queue: what users wait for (download ZIPs, auxiliary objects of a run page, dashboard stats)
+CELERY_TASK_ROUTES = (
+    {name: {'queue': CELERY_BACKGROUND_QUEUE} for name in CELERY_BACKGROUND_TASKS}
+    if CELERY_BACKGROUND_QUEUE else {}
+)
 if env.bool('ENABLE_FS_RECONCILE', default=False):
     CELERY_BEAT_SCHEDULE['reconcile_filesystem'] = {
         'task': 'obs_run.tasks.reconcile_filesystem',

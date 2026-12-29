@@ -938,6 +938,8 @@ Frontend behavior (Data Files tables):
     WantedBy=multi-user.target
     ```
 
+  - Optional: a second worker for long background tasks (plate solving, filesystem scans), so download ZIPs never wait behind them: `docs/deploy/celery-queues.md`
+
 - Storage and cleanup:
   
   - Ensure the worker user has read access to data files and write access to a temp directory for ZIPs.
