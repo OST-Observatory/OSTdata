@@ -1,6 +1,6 @@
 <template>
   <v-container fluid class="runs">
-      <h1 class="text-headline-large mb-4">Observation Runs</h1>
+      <h1 class="text-headline-medium mb-4">Observation Runs</h1>
 
       <!-- Search + collapsible filters; active filters as removable chips -->
       <FilterBar v-model:expanded="filtersOpen" :chips="activeFilterChips" @remove="removeFilter" @reset="resetFilters">
@@ -126,7 +126,17 @@
           </template>
 
           <template #no-data>
-            <EmptyState text="No runs found." />
+            <EmptyState
+              v-if="hasActiveFilters"
+              icon="mdi-filter-off-outline"
+              text="No observation runs match the current search and filters."
+              subtext="Try a different search or remove some filters."
+            >
+              <template #actions>
+                <v-btn variant="tonal" color="primary" prepend-icon="mdi-filter-remove" @click="resetFilters">Clear filters</v-btn>
+              </template>
+            </EmptyState>
+            <EmptyState v-else text="No observation runs yet." />
           </template>
           <!-- Name column with link -->
           <template v-slot:item.name="{ item }">
@@ -471,7 +481,7 @@
 </template>
 
 <script setup>
-import { ITEMS_PER_PAGE_OPTIONS, loadPageSize, savePageSize } from '@/utils/pagination'
+import { ITEMS_PER_PAGE_OPTIONS, loadPageSize, savePageSize, formatPaginationInfo } from '@/utils/pagination'
 import { ref, computed, onMounted, watch } from 'vue'
 import { api } from '@/services/api'
 import { formatDateTime, jdToDate } from '@/utils/datetime'
@@ -549,12 +559,7 @@ const totalPages = computed(() => {
   return Math.ceil(totalItems.value / itemsPerPage.value)
 })
 
-const paginationInfo = computed(() => {
-  if (itemsPerPage.value === -1) return `Showing all ${totalItems.value} items`
-  const start = (currentPage.value - 1) * itemsPerPage.value + 1
-  const end = Math.min(currentPage.value * itemsPerPage.value, totalItems.value)
-  return `${start}-${end} of ${totalItems.value}`
-})
+const paginationInfo = computed(() => formatPaginationInfo(currentPage.value, itemsPerPage.value, totalItems.value))
 
 // Map backend sort key to table header key (use raw field names; date column sorts by mid_observation_jd)
 const tableSort = computed(() => {
@@ -689,6 +694,8 @@ const activeFilterChips = computed(() => {
   }
   return chips
 })
+
+const hasActiveFilters = computed(() => !!search.value || activeFilterChips.value.length > 0)
 
 const removeFilter = (key) => {
   if (key === 'object') objectFilter.value = ''
@@ -967,9 +974,6 @@ watch(runs, (val) => {
 </script>
 
 <style scoped>
-.runs {
-  padding: 20px 0;
-}
 
 .items-per-page-select {
   max-width: 100px;

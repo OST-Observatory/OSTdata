@@ -8,14 +8,14 @@ compute_public_dashboard_stats() and the same cache key; the view only computes 
 from datetime import datetime, timedelta, timezone
 
 from django.core.cache import cache
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Min, Q, Sum
 
 from objects.models import Object
 from obs_run.models import DataFile, ObservationRun
 from obs_run.utils import count_history_created_since
 from utilities import annotate_effective_exposure_type, get_effective_exposure_type_filter
 
-DASHBOARD_CACHE_KEY = 'dashboard_stats_v5_public'
+DASHBOARD_CACHE_KEY = 'dashboard_stats_v6_public'
 #   Longer than the refresh interval of the Celery task (30 min), so a scheduled refresh replaces
 #   the entry before it expires
 DASHBOARD_CACHE_TTL = 60 * 60
@@ -38,25 +38,61 @@ def _choice_counts(counts, choices):
     return [{'code': code, 'label': label, 'count': counts.get(code, 0) or 0} for code, label in choices]
 
 
-def _runs_per_month(public_runs):
+def _month_key(jd):
+    dt = jd_to_datetime(jd)
+    return dt.year, dt.month
+
+
+def _runs_per_month(public_runs, public_objects):
     """
-    Number of public runs per calendar month (UTC) of the mid observation time, from the month of
-    the first run to the current month; months without runs are included with count 0.
+    Activity per calendar month (UTC) of the mid observation time, from the month of the first run
+    to the current month; months without runs are included with zeros. Per month: number of public
+    runs (count), their files and light frame hours, and objects first observed in that month
+    (new_objects). The start page draws the runs chart and the growth lines of the stat tiles from it.
     """
     now = datetime.now(tz=timezone.utc)
     jd_max = now.timestamp() / 86400.0 + _JD_UNIX_EPOCH + 1
-    counts = {}
-    for jd in public_runs.filter(mid_observation_jd__gt=_JD_MIN, mid_observation_jd__lt=jd_max) \
-            .values_list('mid_observation_jd', flat=True):
-        dt = jd_to_datetime(jd)
-        key = (dt.year, dt.month)
-        counts[key] = counts.get(key, 0) + 1
-    if not counts:
+    dated = Q(mid_observation_jd__gt=_JD_MIN, mid_observation_jd__lt=jd_max)
+    runs = {}
+    for jd, n_files, light_s in (
+        public_runs.filter(dated)
+        .annotate(
+            n_files=Count('datafile', distinct=True),
+            light_s=Sum('datafile__exptime', filter=get_effective_exposure_type_filter('LI', 'datafile__')
+                        & Q(datafile__exptime__gt=0)),
+        )
+        .values_list('mid_observation_jd', 'n_files', 'light_s')
+    ):
+        row = runs.setdefault(_month_key(jd), [0, 0, 0.0])
+        row[0] += 1
+        row[1] += n_files or 0
+        row[2] += light_s or 0.0
+    if not runs:
         return []
-    year, month = min(counts)
+    new_objects = {}
+    for first_jd in (
+        public_objects
+        .annotate(first_jd=Min('observation_run__mid_observation_jd', filter=Q(
+            observation_run__is_public=True,
+            observation_run__mid_observation_jd__gt=_JD_MIN,
+            observation_run__mid_observation_jd__lt=jd_max,
+        )))
+        .filter(first_jd__isnull=False)
+        .values_list('first_jd', flat=True)
+    ):
+        key = _month_key(first_jd)
+        new_objects[key] = new_objects.get(key, 0) + 1
+    year, month = min(runs)
     series = []
     while (year, month) <= (now.year, now.month):
-        series.append({'month': f'{year:04d}-{month:02d}', 'count': counts.get((year, month), 0)})
+        n_runs, n_files, light_s = runs.get((year, month), (0, 0, 0.0))
+        series.append({
+            'month': f'{year:04d}-{month:02d}',
+            'count': n_runs,
+            'files': n_files,
+            'light_hours': round(light_s / 3600.0, 2),
+            'new_objects': new_objects.get((year, month), 0),
+        })
         month += 1
         if month > 12:
             year, month = year + 1, 1
@@ -132,7 +168,7 @@ def compute_public_dashboard_stats():
         'objects_by_type': _choice_counts(object_counts, Object.OBJECT_TYPE_CHOICES),
         'files_by_exposure_type': _choice_counts(file_stats, DataFile.EXPOSURE_TYPE_POSSIBILITIES),
         'runs_by_status': _choice_counts(run_counts, ObservationRun.REDUCTION_STATUS_CHOICES),
-        'runs_per_month': _runs_per_month(public_runs),
+        'runs_per_month': _runs_per_month(public_runs, public_objects),
         'top_objects': _top_objects(public_objects),
         'latest_runs': _latest_runs(public_runs),
     }

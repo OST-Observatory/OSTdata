@@ -1,7 +1,7 @@
 <template>
-  <v-container fluid class="py-4">
+  <v-container fluid>
     <div class="d-flex align-center justify-space-between mb-4 flex-wrap" style="gap: 12px">
-      <h1 class="text-headline-small">Admin · Objects</h1>
+      <h1 class="text-headline-medium">Admin · Objects</h1>
       <div class="d-flex align-center flex-wrap" style="gap: 8px">
         <v-btn variant="text" :to="{ path: '/objects' }">Open Objects list</v-btn>
       </div>

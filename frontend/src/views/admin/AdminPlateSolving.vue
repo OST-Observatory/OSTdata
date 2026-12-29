@@ -1,7 +1,7 @@
 <template>
-  <v-container fluid class="py-4">
+  <v-container fluid>
     <div class="d-flex align-center justify-space-between mb-4">
-      <h1 class="text-headline-small">Admin · Plate Solving</h1>
+      <h1 class="text-headline-medium">Admin · Plate Solving</h1>
       <v-btn color="primary" variant="outlined" prepend-icon="mdi-refresh" :loading="loading" @click="fetchUnsolvedFiles">
         Refresh
       </v-btn>
@@ -407,7 +407,7 @@
 </template>
 
 <script setup>
-import { ITEMS_PER_PAGE_OPTIONS } from '@/utils/pagination'
+import { ITEMS_PER_PAGE_OPTIONS, formatPaginationInfo } from '@/utils/pagination'
 import { ref, computed, onMounted } from 'vue'
 import { api } from '@/services/api'
 import { useNotifyStore } from '@/store/notify'
@@ -483,12 +483,7 @@ const totalPages = computed(() => {
   return Math.ceil(totalItems.value / itemsPerPage.value)
 })
 
-const paginationInfo = computed(() => {
-  if (totalItems.value === 0) return '0-0 of 0'
-  const start = (currentPage.value - 1) * (itemsPerPage.value === -1 ? totalItems.value : itemsPerPage.value) + 1
-  const end = Math.min(start + (itemsPerPage.value === -1 ? totalItems.value : itemsPerPage.value) - 1, totalItems.value)
-  return `${start}-${end} of ${totalItems.value}`
-})
+const paginationInfo = computed(() => formatPaginationInfo(currentPage.value, itemsPerPage.value, totalItems.value))
 
 const headerEntries = computed(() => {
   if (!headerData.value) return {}

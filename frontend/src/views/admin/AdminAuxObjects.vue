@@ -1,7 +1,7 @@
 <template>
-  <v-container fluid class="py-4">
+  <v-container fluid>
     <div class="d-flex align-center justify-space-between mb-4">
-      <h1 class="text-headline-small">Admin · Auxiliary Objects (SIMBAD)</h1>
+      <h1 class="text-headline-medium">Admin · Auxiliary Objects (SIMBAD)</h1>
       <v-btn color="primary" variant="outlined" prepend-icon="mdi-refresh" :loading="loading" @click="refresh">
         Refresh
       </v-btn>

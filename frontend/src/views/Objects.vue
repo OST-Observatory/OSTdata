@@ -1,6 +1,6 @@
 <template>
   <v-container fluid class="objects">
-      <h1 class="text-headline-large mb-4">Objects</h1>
+      <h1 class="text-headline-medium mb-4">Objects</h1>
 
       <!-- Search + collapsible filters; active filters as removable chips -->
       <FilterBar v-model:expanded="filtersOpen" :chips="activeFilterChips" @remove="removeFilter" @reset="resetFilters">
@@ -235,7 +235,17 @@
           </template>
 
           <template #no-data>
-            <EmptyState text="No objects found." />
+            <EmptyState
+              v-if="hasActiveFilters"
+              icon="mdi-filter-off-outline"
+              text="No objects match the current search and filters."
+              subtext="Try a different search or remove some filters."
+            >
+              <template #actions>
+                <v-btn variant="tonal" color="primary" prepend-icon="mdi-filter-remove" @click="resetFilters">Clear filters</v-btn>
+              </template>
+            </EmptyState>
+            <EmptyState v-else text="No objects yet." />
           </template>
           <!-- Name column with link -->
           <template v-slot:item.name="{ item }">
@@ -590,7 +600,7 @@
 </template>
 
 <script setup>
-import { ITEMS_PER_PAGE_OPTIONS, loadPageSize, savePageSize } from '@/utils/pagination'
+import { ITEMS_PER_PAGE_OPTIONS, loadPageSize, savePageSize, formatPaginationInfo } from '@/utils/pagination'
 import { ref, onMounted, watch, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useQuerySync } from '@/composables/useQuerySync'
@@ -694,14 +704,7 @@ const totalPages = computed(() => {
   return Math.ceil(totalItems.value / itemsPerPage.value)
 })
 
-const paginationInfo = computed(() => {
-  if (itemsPerPage.value === -1) {
-    return `Showing all ${totalItems.value} items`
-  }
-  const start = (currentPage.value - 1) * itemsPerPage.value + 1
-  const end = Math.min(currentPage.value * itemsPerPage.value, totalItems.value)
-  return `${start}-${end} of ${totalItems.value}`
-})
+const paginationInfo = computed(() => formatPaginationInfo(currentPage.value, itemsPerPage.value, totalItems.value))
 
 // Headers for the data table
 // Tooltip of a filter or spectrograph chip: count, exposure time and the cameras used
@@ -959,6 +962,8 @@ const activeFilterChips = computed(() => {
   }
   return chips
 })
+
+const hasActiveFilters = computed(() => !!search.value || activeFilterChips.value.length > 0)
 
 const removeFilter = (key) => {
   if (key === 'q') search.value = ''
@@ -1255,9 +1260,6 @@ const saveEdit = async () => {
   max-width: 11rem;  /* 2 spectrographs per line */
 }
 
-.objects {
-  padding: 20px 0;
-}
 
 .v-data-table {
   background: transparent !important;

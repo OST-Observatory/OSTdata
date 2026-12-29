@@ -1,7 +1,7 @@
 <template>
-  <v-container fluid class="py-4">
+  <v-container fluid>
     <div class="d-flex align-center justify-space-between mb-4">
-      <h1 class="text-headline-small">Admin · Download Jobs</h1>
+      <h1 class="text-headline-medium">Admin · Download Jobs</h1>
       <div class="d-flex align-center" style="gap: 8px">
         <v-switch
           v-model="autoRefresh"

@@ -1,11 +1,10 @@
-/* Admin panels — extra lift in dark mode (base palette in vuetify.ts + dark-theme.css). */
+/* Admin panels in dark mode: stronger outline, shadow only on hover (cards are flat otherwise). */
 
 .v-theme--dark .admin-maint-card.v-card--variant-outlined,
 .v-theme--dark .admin-health-card.v-card--variant-outlined,
 .v-theme--dark .admin-tile.v-card--variant-outlined {
   background-color: rgb(var(--v-theme-surface)) !important;
   border-color: var(--ost-surface-outline-strong) !important;
-  box-shadow: var(--v-theme-shadow-card);
 }
 
 .v-theme--dark .admin-maint-card:hover,

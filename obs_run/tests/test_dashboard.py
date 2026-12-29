@@ -79,12 +79,20 @@ class DashboardStatsTest(TestCase):
 
     def test_runs_per_month_fills_gaps_and_ignores_runs_without_date(self):
         series = compute_public_dashboard_stats()['runs_per_month']
-        self.assertEqual(series[0], {'month': '2024-01', 'count': 1})
-        self.assertEqual(series[1], {'month': '2024-02', 'count': 0})  # private run not counted
-        self.assertEqual(series[2], {'month': '2024-03', 'count': 1})
+        self.assertEqual([(r['month'], r['count']) for r in series[:3]],
+                         [('2024-01', 1), ('2024-02', 0), ('2024-03', 1)])  # private run not counted
         now = datetime.now(tz=timezone.utc)
         self.assertEqual(series[-1]['month'], f'{now.year:04d}-{now.month:02d}')
         self.assertEqual(sum(row['count'] for row in series), 2)
+
+    def test_monthly_series_has_files_light_hours_and_first_observed_objects(self):
+        series = compute_public_dashboard_stats()['runs_per_month']
+        jan, feb, mar = series[:3]
+        self.assertEqual((jan['files'], jan['light_hours'], jan['new_objects']), (1, 0.5, 1))  # M67
+        # February only has the private run: its files and the hidden object are not counted
+        self.assertEqual((feb['files'], feb['light_hours'], feb['new_objects']), (0, 0, 0))
+        # NGC 7000 is first observed in March, M67 was already counted in January; the flat is not light
+        self.assertEqual((mar['files'], mar['light_hours'], mar['new_objects']), (2, 0.5, 1))
 
     def test_top_objects_count_public_runs_only(self):
         top = compute_public_dashboard_stats()['top_objects']

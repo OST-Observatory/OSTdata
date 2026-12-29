@@ -1,7 +1,7 @@
 <template>
-  <v-container fluid class="py-4">
+  <v-container fluid>
     <div class="d-flex align-center justify-space-between mb-4">
-      <h1 class="text-headline-small">Admin · Users</h1>
+      <h1 class="text-headline-medium">Admin · Users</h1>
     </div>
 
     <v-card class="mb-4">

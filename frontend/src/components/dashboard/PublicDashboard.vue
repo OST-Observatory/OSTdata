@@ -180,6 +180,7 @@ import { formatDateTime, jdToDate } from '@/utils/datetime'
 import BarList from './BarList.vue'
 import MonthlyColumns from './MonthlyColumns.vue'
 import StatTile from './StatTile.vue'
+import { useChartColors } from './chartColors'
 import { formatBytes, formatCount, formatInteger, formatMonth } from './format'
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -208,14 +209,31 @@ const recentSub = (n) => {
   return n > 0 ? `+${formatInteger(n)} in the last ${days} days` : `None added in the last ${days} days`
 }
 
+// Stat tile trends: the last 12 months of the monthly series (by observation date)
+const TREND_MONTHS = 12
+const chartColors = useChartColors()
+const trendProps = (field, format) => {
+  const series = (stats.value?.runs_per_month || []).slice(-TREND_MONTHS)
+  if (series.length < 2 || series[0][field] === undefined) return {}
+  return {
+    trend: series.map(p => ({ label: formatMonth(p.month), value: Number(p[field]) || 0 })),
+    trendAccent: chartColors.bar.value,
+    trendFormat: format,
+  }
+}
+
 const tiles = computed(() => {
   const s = stats.value
   if (!s) return [{ label: 'runs' }, { label: 'objects' }, { label: 'files' }, { label: 'exposure' }]
   return [
-    { label: 'Observation runs', icon: 'mdi-telescope', value: formatCount(s.totals.runs), sub: recentSub(s.recent.runs), to: '/observation-runs' },
-    { label: 'Objects', icon: 'mdi-star-four-points-outline', value: formatCount(s.totals.objects), sub: recentSub(s.recent.objects), to: '/objects' },
-    { label: 'Data files', icon: 'mdi-file-multiple-outline', value: formatCount(s.totals.files), sub: `${formatBytes(s.totals.storage_bytes)} archived`, to: '/datafiles' },
-    { label: 'Light exposure', icon: 'mdi-timer-outline', value: `${formatInteger(Math.round(s.totals.light_hours))} h`, sub: 'Total exposure time of light frames' },
+    { label: 'Observation runs', icon: 'mdi-telescope', value: formatCount(s.totals.runs), sub: recentSub(s.recent.runs), to: '/observation-runs',
+      ...trendProps('count', (v) => `${formatInteger(v)} ${v === 1 ? 'run' : 'runs'}`) },
+    { label: 'Objects', icon: 'mdi-star-four-points-outline', value: formatCount(s.totals.objects), sub: recentSub(s.recent.objects), to: '/objects',
+      ...trendProps('new_objects', (v) => `${formatInteger(v)} first observed`) },
+    { label: 'Data files', icon: 'mdi-file-multiple-outline', value: formatCount(s.totals.files), sub: `${formatBytes(s.totals.storage_bytes)} archived`, to: '/datafiles',
+      ...trendProps('files', (v) => `${formatInteger(v)} files`) },
+    { label: 'Light exposure', icon: 'mdi-timer-outline', value: `${formatInteger(Math.round(s.totals.light_hours))} h`, sub: 'Total exposure time of light frames',
+      ...trendProps('light_hours', (v) => `${v.toFixed(1)} h`) },
   ]
 })
 

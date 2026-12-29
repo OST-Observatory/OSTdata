@@ -1,7 +1,7 @@
 <template>
-  <v-container fluid class="py-4">
+  <v-container fluid>
     <div class="d-flex flex-wrap align-center justify-space-between ga-2 mb-4">
-      <h1 class="text-headline-small">Data Files</h1>
+      <h1 class="text-headline-medium">Data Files</h1>
       <div class="d-flex flex-wrap align-center ga-4">
         <!-- Detail columns: file type and header / classifier / manual exposure type (on by default in the review presets) -->
         <v-switch
@@ -137,7 +137,17 @@
           <LoadingState type="table" />
         </template>
         <template #no-data>
-          <EmptyState text="No data files found." />
+          <EmptyState
+            v-if="hasActiveFilters"
+            icon="mdi-filter-off-outline"
+            text="No data files match the current search and filters."
+            subtext="Try a different search or remove some filters."
+          >
+            <template #actions>
+              <v-btn variant="tonal" color="primary" prepend-icon="mdi-filter-remove" @click="resetFilters">Clear filters</v-btn>
+            </template>
+          </EmptyState>
+          <EmptyState v-else text="No data files yet." />
         </template>
 
         <template #item.file_name="{ item }">
@@ -472,7 +482,7 @@
 </template>
 
 <script setup>
-import { ITEMS_PER_PAGE_OPTIONS, loadPageSize, savePageSize } from '@/utils/pagination'
+import { ITEMS_PER_PAGE_OPTIONS, loadPageSize, savePageSize, formatPaginationInfo } from '@/utils/pagination'
 import { ref, computed, onMounted, watch } from 'vue'
 import { debounce } from 'lodash'
 import { useRoute, useRouter } from 'vue-router'
@@ -717,12 +727,7 @@ function isActionLoading(item) {
 const selectedIds = computed(() => selected.value.map(v => (v && typeof v === 'object') ? v.pk : v).filter(Boolean))
 const selectedCount = computed(() => selectedIds.value.length)
 const totalPages = computed(() => itemsPerPage.value === -1 ? 1 : Math.max(1, Math.ceil(totalItems.value / itemsPerPage.value)))
-const paginationInfo = computed(() => {
-  if (itemsPerPage.value === -1) return `Showing all ${totalItems.value}`
-  const start = (currentPage.value - 1) * itemsPerPage.value + 1
-  const end = Math.min(currentPage.value * itemsPerPage.value, totalItems.value)
-  return `${start}-${end} of ${totalItems.value}`
-})
+const paginationInfo = computed(() => formatPaginationInfo(currentPage.value, itemsPerPage.value, totalItems.value))
 
 const headerEntries = computed(() => {
   if (!headerData.value) return []
@@ -899,6 +904,8 @@ const activeFilterChips = computed(() => Object.entries(appliedFilters.value)
     if (value === true) return { key, label }
     return { key, label: label.endsWith('≥') || label.endsWith('≤') ? `${label} ${text}` : `${label}: ${text}` }
   }))
+
+const hasActiveFilters = computed(() => !!appliedFilters.value.file_name || activeFilterChips.value.length > 0)
 
 function applyFilters() {
   currentPage.value = 1

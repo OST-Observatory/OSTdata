@@ -77,7 +77,8 @@ const ostdataTheme: ThemeDefinition = {
     'on-info': '#ffffff',
 
     // App bar and footer (kept apart from secondary, which is also used for content)
-    chrome: '#2c5282',
+    // Deep night blue, the same family as the night-sky header of the start page
+    chrome: '#132d48',
     'on-chrome': '#ffffff',
     
     // Surface colors
@@ -87,7 +88,7 @@ const ostdataTheme: ThemeDefinition = {
     'on-surface-variant': '#4a5568', // Medium gray for text
     
     // Background colors
-    background: '#eaf2f8',       // Slightly darker blue for main background
+    background: '#edf2f8',       // Light cool blue for the main background (grain + glow: AppLayout)
     'on-background': '#2d3748',  // Dark gray for text
 
     ...categoricalLight,
@@ -149,7 +150,7 @@ const darkTheme: ThemeDefinition = {
     'secondary-light': '#c2d4e8',
     'on-secondary': '#0c1824',
 
-    // App bar / footer — deep blue (parallel to light chrome #2c5282)
+    // App bar / footer — deep blue (lighter than the light theme chrome #132d48, which would vanish here)
     chrome: '#2f4f73',
     'on-chrome': '#eef4fc',
 
@@ -219,8 +220,10 @@ export default createVuetify({
     VIcon: {
       size: 22,
     },
+    // Flat cards: the hairline outline (styles/surface-borders.css) separates them from the page,
+    // no additional shadow (dialogs keep Vuetify's own dialog shadow)
     VCard: {
-      elevation: 1,
+      elevation: 0,
       border: true,
       rounded: 'md',
       class: 'mb-4',

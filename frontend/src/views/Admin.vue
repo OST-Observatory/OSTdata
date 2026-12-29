@@ -1,7 +1,7 @@
 <template>
-  <v-container class="py-4 admin-page">
+  <v-container class="admin-page">
     <header class="mb-6">
-      <h1 class="text-headline-large mb-1">Admin</h1>
+      <h1 class="text-headline-medium mb-1">Admin</h1>
       <p class="text-body-medium text-medium-emphasis mb-0">
         Administration and maintenance tools for the archive.
       </p>

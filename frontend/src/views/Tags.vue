@@ -1,7 +1,7 @@
 <template>
   <v-container fluid class="tags">
       <div class="d-flex align-center justify-space-between mb-4">
-        <h1 class="text-headline-large">Tags</h1>
+        <h1 class="text-headline-medium">Tags</h1>
         <div class="d-flex align-center" style="gap: 8px">
           <v-btn
             v-if="canAdmin && selected.length > 0"
@@ -220,7 +220,7 @@
 </template>
 
 <script setup>
-import { ITEMS_PER_PAGE_OPTIONS, loadPageSize, savePageSize } from '@/utils/pagination'
+import { ITEMS_PER_PAGE_OPTIONS, loadPageSize, savePageSize, formatPaginationInfo } from '@/utils/pagination'
 import { ref, computed, watch, reactive } from 'vue'
 import { useNotifyStore } from '@/store/notify'
 import { api } from '@/services/api'
@@ -259,12 +259,7 @@ const totalPages = computed(() => {
   return Math.ceil(totalItems.value / itemsPerPage.value)
 })
 
-const paginationInfo = computed(() => {
-  if (itemsPerPage.value === -1) return `Showing all ${totalItems.value} items`
-  const start = (currentPage.value - 1) * itemsPerPage.value + 1
-  const end = Math.min(currentPage.value * itemsPerPage.value, totalItems.value)
-  return `${start}-${end} of ${totalItems.value}`
-})
+const paginationInfo = computed(() => formatPaginationInfo(currentPage.value, itemsPerPage.value, totalItems.value))
 
 const fetchTags = async () => {
   try {
@@ -462,9 +457,6 @@ fetchTags()
 </script>
 
 <style scoped>
-.tags {
-  padding: 20px 0;
-}
 
 .items-per-page-select {
   max-width: 100px;

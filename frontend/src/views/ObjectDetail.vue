@@ -1,6 +1,6 @@
 <template>
   <v-container fluid>
-    <h1 class="text-headline-large mb-2">{{ displayTitle }}</h1>
+    <h1 class="text-headline-medium mb-2">{{ displayTitle }}</h1>
     <!-- <v-row>
       <v-col cols="12">
         <v-card>

@@ -12,11 +12,7 @@
   );
 }
 
-/* Cards & panels — surface outline from surface-borders.css; keep shadow depth */
-.v-theme--dark .v-card--variant-elevated,
-.v-theme--dark .v-card:not(.v-card--variant-outlined):not(.v-card--variant-text):not(.v-card--variant-plain) {
-  box-shadow: var(--v-theme-shadow-card) !important;
-}
+/* Cards & panels: flat with the surface outline from surface-borders.css (no shadow, see VCard defaults) */
 
 /* Form fields */
 .v-theme--dark .v-field--variant-outlined .v-field__outline {
@@ -81,13 +77,6 @@
 /* Focus ring follows theme primary */
 .v-theme--dark :focus-visible {
   outline-color: rgba(var(--v-theme-primary), 0.85);
-}
-
-.v-theme--dark .nav-btn:focus-visible {
-  box-shadow:
-    0 0 0 2px rgba(var(--v-theme-primary), 0.5) inset,
-    0 0 0 2px rgba(var(--v-theme-on-chrome), 0.25),
-    0 2px 8px rgba(0, 0, 0, 0.35) !important;
 }
 
 /**

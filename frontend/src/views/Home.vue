@@ -2,6 +2,7 @@
   <v-container fluid class="home">
     <!-- Search first: most visitors look for an object -->
     <section class="home-hero mb-8" aria-labelledby="home-heading">
+      <StarField />
       <h1 id="home-heading" class="text-headline-large mb-2">Overwhelmingly Small Telescope Data Archive</h1>
       <p class="text-body-large text-medium-emphasis mb-4 home-intro">
         Explore the observations made with the telescopes of the Overwhelmingly Small Telescope (OST) Observatory at the University of Potsdam. Search by object name, alias, or sky coordinates to quickly jump into details.
@@ -192,6 +193,7 @@ import { api } from '@/services/api'
 import { getStatusColor } from '@/utils/status'
 import { formatDateTime, jdToDate } from '@/utils/datetime'
 import TagChip from '@/components/ui/TagChip.vue'
+import StarField from '@/components/ui/StarField.vue'
 import AttentionPanel from '@/components/dashboard/AttentionPanel.vue'
 import PublicDashboard from '@/components/dashboard/PublicDashboard.vue'
 
@@ -468,20 +470,35 @@ watch(() => route.query.q, (q) => {
 </script>
 
 <style scoped>
-.home {
-  padding: 20px 0;
-}
 .home-intro {
   max-width: 72ch;
 }
-/* Search area set off from the dashboard below: tinted panel in both themes */
+/* Search area as a night-sky header (same in both themes): dark blue gradient + star field */
 .home-hero {
-  padding: 28px 32px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 36px 32px 28px;
   border-radius: 12px;
-  border: 1px solid rgba(var(--v-theme-primary), 0.25);
+  color: #eef4fc;
   background:
-    linear-gradient(rgba(var(--v-theme-primary), 0.08), rgba(var(--v-theme-primary), 0.08)),
-    rgb(var(--v-theme-surface));
+    radial-gradient(ellipse at 85% 0%, rgba(102, 189, 234, 0.22), transparent 55%),
+    linear-gradient(160deg, #0d2238 0%, #163759 55%, #1e4c76 100%);
+}
+.home-hero > :not(.star-field) {
+  position: relative;
+  z-index: 1;
+}
+.home-hero h1 {
+  color: #ffffff;
+}
+/* Secondary text on the dark header (>= 4.5:1 on the lightest gradient stop) */
+.home-hero .text-medium-emphasis {
+  color: rgba(238, 244, 252, 0.85) !important;
+  opacity: 1 !important;
+}
+.home-hero :deep(.v-chip) {
+  color: #eef4fc;
 }
 .home-search {
   display: flex;
@@ -497,6 +514,10 @@ watch(() => route.query.q, (q) => {
 @media (max-width: 600px) {
   .home-hero {
     padding: 20px 16px;
+  }
+  .home-hero h1 {
+    font-size: 1.625rem;
+    line-height: 1.25;
   }
   .home-search {
     flex-direction: column;

@@ -1,8 +1,8 @@
 <template>
-  <v-container fluid class="py-4">
+  <v-container fluid>
     <div class="d-flex align-center justify-space-between mb-4 flex-wrap" style="gap: 12px">
       <div>
-        <h1 class="text-headline-small mb-1">Admin · Audit log</h1>
+        <h1 class="text-headline-medium mb-1">Admin · Audit log</h1>
         <p class="text-body-medium text-medium-emphasis mb-0">
           Last {{ maxEntries }} changes across objects, runs, data files, identifiers, and tags.
         </p>

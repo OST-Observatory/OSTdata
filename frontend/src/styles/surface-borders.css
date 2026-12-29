@@ -28,6 +28,12 @@
   border-color: var(--ost-surface-outline-strong) !important;
 }
 
+/* Outlined cards are transparent in Vuetify; in the main area they get the card surface like all
+   other cards (e.g. the stat tiles on the start page sat light blue on the light blue page) */
+.v-main .v-card--variant-outlined {
+  background-color: rgb(var(--v-theme-surface));
+}
+
 /* Standalone tables (nested tables rely on the parent card outline) */
 .v-theme--ostdata .v-table,
 .v-theme--ostdata .v-data-table,

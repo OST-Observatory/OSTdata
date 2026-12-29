@@ -1,8 +1,8 @@
 <template>
-  <v-container class="py-4 admin-page">
+  <v-container class="admin-page">
     <header class="d-flex align-center justify-space-between flex-wrap mb-4" style="gap: 12px">
       <div>
-        <h1 class="text-headline-large mb-1">Maintenance</h1>
+        <h1 class="text-headline-medium mb-1">Maintenance</h1>
         <p class="text-body-medium text-medium-emphasis mb-0">
           Manual triggers for ingest, cleanup, integrity checks, and site banner.
         </p>

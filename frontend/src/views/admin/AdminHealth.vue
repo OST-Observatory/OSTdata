@@ -1,8 +1,8 @@
 <template>
-  <v-container class="py-4 admin-page">
+  <v-container class="admin-page">
     <header class="d-flex align-center justify-space-between flex-wrap mb-4 health-header" style="gap: 12px">
       <div>
-        <h1 class="text-headline-large mb-1">System Health</h1>
+        <h1 class="text-headline-medium mb-1">System Health</h1>
         <p class="text-body-medium text-medium-emphasis mb-0">
           API, database, Celery, storage, and background task diagnostics.
         </p>

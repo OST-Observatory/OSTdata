@@ -160,3 +160,10 @@ a.table-link:hover::after {
     column-gap: 32px;
   }
 }
+
+/* Page titles: one size (headline-medium) on all pages, semi-bold for a clear hierarchy above the
+   card titles; the home page keeps its larger headline */
+.v-main h1 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}

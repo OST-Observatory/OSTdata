@@ -1,6 +1,6 @@
 <template>
   <v-container fluid class="run-detail">
-      <h1 class="text-headline-large mb-2">{{ run?.name || 'Observation Run' }} <span v-if="dateString" class="text-body-small text-secondary">({{ dateString }})</span></h1>
+      <h1 class="text-headline-medium mb-2">{{ run?.name || 'Observation Run' }} <span v-if="dateString" class="text-body-small text-secondary">({{ dateString }})</span></h1>
       <v-row class="mb-4">
         <!-- Basic Data (full width when there is no data overview) -->
         <v-col cols="12" :md="hasOverview ? 5 : 12" class="d-flex flex-column">
@@ -2254,9 +2254,6 @@ const binningOptions = computed(() => {
 </script>
 
 <style scoped>
-.run-detail {
-  padding: 20px 0;
-}
 
 .conditions-wrapper {
   width: 100%;

@@ -33,3 +33,13 @@ export function savePageSize(listKey, n) {
     /* storage unavailable (private mode): keep the default */
   }
 }
+
+// "26-50 of 112" for the table footers; "0 items" for an empty result (instead of "1-0 of 0")
+export function formatPaginationInfo(page, perPage, total) {
+  const n = Number(total) || 0
+  if (n === 0) return '0 items'
+  if (perPage === -1) return `Showing all ${n} items`
+  const start = Math.min((page - 1) * perPage + 1, n)
+  const end = Math.min(page * perPage, n)
+  return `${start}-${end} of ${n}`
+}

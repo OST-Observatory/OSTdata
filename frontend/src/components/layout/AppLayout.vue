@@ -506,11 +506,14 @@ const isActive = (base: string) => {
 </script>
 
 <style scoped>
-/* Frosted glass: translucent chrome colour, content scrolling underneath shows through blurred.
-   Sets the bar apart from the page without a border line. 0.78 is the lower limit: over a white
-   card white text is at 4.55:1 (WCAG AA needs 4.5:1); lower values fail in the light theme. */
+/* Night-sky gradient like the start page header (same in both themes), slightly translucent: content
+   scrolling underneath shows through blurred. Darkest on the left behind the title, a soft glow on
+   the right; white text stays above 4.5:1 (WCAG AA) on the lightest part over a white card. */
 .app-bar {
-  background-color: rgba(var(--v-theme-chrome), 0.78) !important;
+  background-color: transparent !important;
+  background-image:
+    radial-gradient(ellipse 40% 140% at 85% 0%, rgba(102, 189, 234, 0.16), transparent 70%),
+    linear-gradient(90deg, rgba(13, 34, 56, 0.92) 0%, rgba(22, 55, 89, 0.92) 55%, rgba(30, 76, 118, 0.92) 100%) !important;
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
   backdrop-filter: blur(12px) saturate(1.4);
   box-shadow: none !important;
@@ -525,6 +528,15 @@ const isActive = (base: string) => {
   background-color: rgb(var(--v-theme-background));
   min-height: calc(100vh - 64px);
   padding-top: 64px;
+}
+
+/* Light theme: a soft blue glow below the app bar and a very fine grain, so the page background is
+   not a flat area (the noise tile is an inline SVG, ~9 % alpha; the dark theme has its own gradient) */
+.v-theme--ostdata .main-content {
+  background:
+    radial-gradient(ellipse 80% 340px at 50% 0, rgba(var(--v-theme-primary), 0.08), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.22 0 0 0 0 0.38 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px 180px,
+    rgb(var(--v-theme-background));
 }
 
 .footer {
@@ -677,6 +689,29 @@ a:hover {
   font-weight: 600;
 }
 
+/* Skip link for keyboard users: out of the layout flow (it used to push every page down by its
+   line height behind the app bar) and only visible while focused */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2000;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-primary));
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: none;
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
+
 /* Breadcrumbs above the page title (detail pages) */
 .page-breadcrumbs {
   /* 12px + 4px item padding = 16px, flush with the page heading below */
@@ -684,7 +719,7 @@ a:hover {
   min-height: 32px;
   /* Pull the trail up into the container padding and the heading up to it, so detail
      page headings sit about as high as list page headings */
-  margin-top: -20px;
+  margin-top: -12px;
   margin-bottom: -10px;
 }
 
