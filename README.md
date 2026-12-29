@@ -971,7 +971,7 @@ Frontend behavior (Data Files tables):
   - Preview the departed-account check: `python manage.py deactivate_departed_ldap_users --dry-run`.
   - Logs: Gunicorn access log and app logs go to journald; the server keeps the journal for 7 days, as the privacy policy states. If the host changes, set `MaxRetentionSec=7day` in `/etc/systemd/journald.conf` (or a drop-in) again.
   
-  - Dashboard stats pre-computation: enabled by default (`ENABLE_DASHBOARD_STATS_REFRESH`); requires Celery Beat. It keeps the start page dashboard served from the cache. In production this is the `shared` cache in Redis (database 2 of the broker's Redis, or `SHARED_CACHE_URL`), so the statistics computed by Celery reach all Gunicorn workers.
+  - Dashboard stats pre-computation: enabled by default (`ENABLE_DASHBOARD_STATS_REFRESH`); requires Celery Beat. It keeps the start page dashboard served from the cache. In production this is the `shared` cache in Redis (database 2 of the broker's Redis, or `SHARED_CACHE_URL`), so the statistics computed by Celery reach all Gunicorn workers (see `docs/deploy/shared-redis-cache.md`).
 
 - Security:
   

@@ -1,7 +1,8 @@
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
 
 import environ
+
+from ostdata.cache_config import caches_config, location_from_broker
 
 env = environ.Env()
 environ.Env.read_env()
@@ -27,35 +28,13 @@ DATABASES = {
 }
 
 
-def _shared_cache_location():
-    """SHARED_CACHE_URL, else database 2 of the Redis used as Celery broker, else '' (no Redis)."""
-    explicit = env.str('SHARED_CACHE_URL', default='').strip()
-    if explicit:
-        return explicit
-    broker = env.str('CELERY_BROKER_URL', default='redis://localhost:6379/0')
-    if not broker.startswith(('redis://', 'rediss://')):
-        return ''
-    # Own database: Django's cache.clear() flushes the whole database (0 is the broker, 1 the results)
-    return urlunsplit(urlsplit(broker)._replace(path='/2'))
-
-
-# 'shared' cache (see settings_base.py) in Redis, so the dashboard statistics precomputed by Celery
-# reach all Gunicorn workers. 'default' stays per process (throttle counters unchanged).
-_shared_location = _shared_cache_location()
-CACHES = {
-    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
-    'shared': (
-        {
-            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
-            'LOCATION': _shared_location,
-            'KEY_PREFIX': 'ostdata',  # several projects may share the Redis server
-            # Fail fast when Redis is unreachable; callers fall back to computing the value
-            'OPTIONS': {'socket_connect_timeout': 2, 'socket_timeout': 2},
-        }
-        if _shared_location
-        else {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'ostdata-shared'}
-    ),
-}
+# 'shared' cache in Redis, so the dashboard statistics computed by Celery reach all Gunicorn workers
+# (ostdata/cache_config.py, docs/deploy/shared-redis-cache.md). SHARED_CACHE_URL: own location, or
+# 'locmem' to keep it per process; default: database 2 of the broker's Redis.
+CACHES = caches_config(
+    env.str('SHARED_CACHE_URL', default='')
+    or location_from_broker(env.str('CELERY_BROKER_URL', default='redis://localhost:6379/0'))
+)
 
 FORCE_SCRIPT_NAME = '/data_archive'
 STATIC_URL = env('STATIC_URL', default=f"{FORCE_SCRIPT_NAME.rstrip('/')}/static/")

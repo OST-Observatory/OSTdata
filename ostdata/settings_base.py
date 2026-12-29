@@ -9,6 +9,7 @@ import environ
 from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
 
+from ostdata.cache_config import caches_config
 from users.ldap_setup import configure_ldap_from_env
 
 # Initialise environment variables
@@ -146,14 +147,9 @@ SPECTACULAR_SETTINGS = {
     },
 }
 
-# Caches. 'default' stays per process (LocMemCache, as before): DRF keeps its throttle counters there,
-# so the rate limits per Gunicorn worker are unchanged. 'shared' holds values that the Celery workers
-# precompute for the web workers (dashboard statistics) and counts shared by all web workers; it is
-# Redis in production (settings_production.py) and per process here.
-CACHES = {
-    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
-    'shared': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'ostdata-shared'},
-}
+# Caches (see ostdata/cache_config.py): 'shared' stays per process in development unless SHARED_CACHE_URL
+# is set (e.g. redis://localhost:6379/2 to try the production setup); production: settings_production.py
+CACHES = caches_config(env.str('SHARED_CACHE_URL', default=''))
 
 # Canonical archive filesystem root (path jail for downloads/thumbnails/tasks)
 DATA_DIRECTORY = env.path('DATA_DIRECTORY', default=BASE_DIR / 'data' / 'archive')

@@ -3,6 +3,8 @@ from django.core.cache import caches
 from django.test.runner import DiscoverRunner
 from django.test.utils import override_settings
 
+from ostdata.cache_config import caches_config
+
 
 class CacheIsolatingResultMixin:
     """
@@ -23,7 +25,8 @@ class CacheIsolatingTestRunner(DiscoverRunner):
         # Redis helpers (download quotas, health/watchdog status, admin toggles) use the Celery broker
         # when it is redis://. A local development Redis would make tests depend on (and fill) its
         # counters, e.g. the anonymous download limit after a few test runs; CI has no Redis.
-        self._no_redis = override_settings(CELERY_BROKER_URL='memory://')
+        # Same for the shared cache: tests clear all caches, on Redis that would flush the database.
+        self._no_redis = override_settings(CELERY_BROKER_URL='memory://', CACHES=caches_config(''))
         self._no_redis.enable()
 
     def teardown_test_environment(self, **kwargs):
