@@ -7,7 +7,7 @@ from pathlib import Path
 from astropy.io import fits
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Count, Max, Q, Sum
+from django.db.models import Max, Q
 from django.http import Http404
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
@@ -40,8 +40,6 @@ from ostdata.http_cache import apply_cache_headers, make_etag, not_modified
 from ostdata.openapi import JSON_OBJECT_RESPONSE
 from utilities import (
     annotate_effective_exposure_type,
-    get_calibration_exposure_type_filter,
-    get_effective_exposure_type_filter,
 )
 
 from ..plotting import (
@@ -52,7 +50,7 @@ from ..plotting import (
     time_distribution_model,
 )
 from .filter import RunFilter
-from .serializers import RunSerializer, runs_instruments
+from .serializers import RunSerializer, annotate_run_list_fields, runs_instruments
 
 try:
     from PIL import Image
@@ -124,26 +122,8 @@ class RunViewSet(viewsets.ModelViewSet):
     request: Request
 
     def get_queryset(self):
-        # Prefetch tags and annotate light-weight aggregates for list views
-        qs = ObservationRun.objects.all().prefetch_related('tags').annotate(
-            n_fits=Count('datafile', filter=Q(datafile__file_type__exact='FITS')),
-            n_img=(
-                Count('datafile', filter=Q(datafile__file_type__exact='JPG')) +
-                Count('datafile', filter=Q(datafile__file_type__exact='CR2')) +
-                Count('datafile', filter=Q(datafile__file_type__exact='TIFF'))
-            ),
-            n_ser=Count('datafile', filter=Q(datafile__file_type__exact='SER')),
-            n_light=Count('datafile', filter=get_effective_exposure_type_filter('LI', 'datafile__')),
-            n_flat=Count('datafile', filter=get_effective_exposure_type_filter('FL', 'datafile__')),
-            n_dark=Count('datafile', filter=get_effective_exposure_type_filter('DA', 'datafile__')),
-            n_calibration=Count('datafile', filter=get_calibration_exposure_type_filter('datafile__')),
-            expo_time=Sum('datafile__exptime', filter=Q(datafile__exptime__gt=0)),
-            light_expo_time=Sum(
-                'datafile__exptime',
-                filter=Q(datafile__exptime__gt=0) & get_effective_exposure_type_filter('LI', 'datafile__')
-            ),
-            n_datafiles=Count('datafile'),
-        )
+        # Counts, exposure sums, first/last observation date and objects for the serializer, per page
+        qs = annotate_run_list_fields(ObservationRun.objects.all())
         return get_allowed_runs_to_view_for_user(qs, self.request.user)
 
     def create(self, request, *args, **kwargs):

@@ -2,7 +2,7 @@ from typing import Any, cast
 
 from astropy.coordinates import SkyCoord
 from django.db import models
-from django.db.models import Count, Q, QuerySet, Sum
+from django.db.models import Count, Q, QuerySet
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -80,14 +80,23 @@ class ObjectLookupMixin:
 
 
 class ObservationSummaryMixin:
-    """Object lists: filters and spectrographs of the light frames of a whole page in two queries."""
+    """
+    Object lists: values the serializer would query per object computed for the whole page — filters and
+    spectrographs of the light frames (two queries), file statistics per run (one query), latest history
+    date (one query).
+    """
 
     def get_serializer(self, *args, **kwargs):
         if kwargs.get('many') and args:
             from obs_run.filter_summary import objects_observation_summary
+
+            from .serializers import objects_file_statistics, objects_last_modified
             objects = list(args[0])
+            object_ids = [obj.pk for obj in objects]
             context = kwargs.setdefault('context', self.get_serializer_context())
-            context['object_observations'] = objects_observation_summary([obj.pk for obj in objects])
+            context['object_observations'] = objects_observation_summary(object_ids)
+            context['object_file_stats'] = objects_file_statistics(object_ids)
+            context['object_last_modified'] = objects_last_modified(object_ids)
             args = (objects, *args[1:])
         return super().get_serializer(*args, **kwargs)
 
@@ -147,7 +156,8 @@ class ObjectViewSet(ObservationSummaryMixin, ObjectLookupMixin, viewsets.ModelVi
         return True
 
     def get_queryset(self):
-        queryset = self.queryset.all().prefetch_related('tags', 'observation_run', 'datafiles')
+        # Linked files are not prefetched: the serializer reads them per page (objects_file_statistics)
+        queryset = self.queryset.all().prefetch_related('tags', 'observation_run', 'identifier_set')
         ordering_param = (self.request.query_params.get('ordering') or '').strip()
 
         # Handle last_modified sorting using history
@@ -419,23 +429,9 @@ class getObjectRunViewSet(viewsets.ModelViewSet):
             obj = get_object_for_user_or_404(request.user, object_pk)
         except Exception:
             return Response({"detail": "Not found"}, status=404)
-        # Annotate counts and totals to match RunListSerializer fields
-        queryset = (
-            obj.observation_run.all()
-            .prefetch_related('tags')
-            .annotate(
-                n_fits=Count('datafile', filter=Q(datafile__file_type__exact='FITS')),
-                n_img=Count('datafile', filter=Q(datafile__file_type__exact='JPG'))
-                      + Count('datafile', filter=Q(datafile__file_type__exact='CR2'))
-                      + Count('datafile', filter=Q(datafile__file_type__exact='TIFF')),
-                n_ser=Count('datafile', filter=Q(datafile__file_type__exact='SER')),
-                n_light=Count('datafile', filter=get_effective_exposure_type_filter('LI', 'datafile__')),
-                n_flat=Count('datafile', filter=get_effective_exposure_type_filter('FL', 'datafile__')),
-                n_dark=Count('datafile', filter=get_effective_exposure_type_filter('DA', 'datafile__')),
-                expo_time=Sum('datafile__exptime', filter=Q(datafile__exptime__gt=0)),
-                n_datafiles=Count('datafile'),
-            )
-        )
+        # Counts, exposure sums, first/last observation date and objects, as in RunViewSet
+        from obs_run.api.serializers import annotate_run_list_fields
+        queryset = annotate_run_list_fields(obj.observation_run.all())
         runs = list(get_allowed_runs_to_view_for_user(queryset, request.user))
         # Instruments and filters of all runs in one query each (instead of one per run)
         from obs_run.api.serializers import runs_instruments
@@ -548,7 +544,8 @@ class ObjectVuetifyViewSet(ObservationSummaryMixin, ObjectLookupMixin, viewsets.
             return False
 
     def get_queryset(self):
-        queryset = self.queryset.all().prefetch_related('tags', 'observation_run', 'datafiles')
+        # Linked files are not prefetched: the serializer reads them per page (objects_file_statistics)
+        queryset = self.queryset.all().prefetch_related('tags', 'observation_run', 'identifier_set')
         
         # Handle search parameter (object name + identifier aliases)
         search = self.request.query_params.get('search', None)

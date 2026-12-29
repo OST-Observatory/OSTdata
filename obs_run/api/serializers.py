@@ -37,6 +37,68 @@ from tags.models import Tag
 #   Camera names that do not identify a camera (not shown as photometry instrument)
 _NO_CAMERA_NAMES = ('', '-', 'unknown')
 
+#   Files before J2000 carry no usable observation time (start_time/end_time of a run)
+_MIN_VALID_HJD = 2451545
+
+
+def annotate_run_list_fields(queryset):
+    """
+    Annotate an ObservationRun queryset with everything RunSerializer would otherwise query per run:
+    file counts and exposure sums (one GROUP BY), first/last observation date (subqueries) and the
+    linked objects (prefetch). The serializer falls back to per-run queries without these annotations.
+
+    Sums use Coalesce(…, 0.0): Sum() of no rows is NULL, which made the serializer load all files of
+    the run to arrive at the same 0.0.
+    """
+    from django.db.models import Count, FloatField, OuterRef, Subquery, Sum, Value
+    from django.db.models.functions import Coalesce
+
+    from utilities import get_calibration_exposure_type_filter, get_effective_exposure_type_filter
+
+    valid_files = DataFile.objects.filter(observation_run=OuterRef('pk'), hjd__gt=_MIN_VALID_HJD)
+    return queryset.prefetch_related('tags', 'object_set').annotate(
+        n_fits=Count('datafile', filter=Q(datafile__file_type__exact='FITS')),
+        n_img=(
+            Count('datafile', filter=Q(datafile__file_type__exact='JPG')) +
+            Count('datafile', filter=Q(datafile__file_type__exact='CR2')) +
+            Count('datafile', filter=Q(datafile__file_type__exact='TIFF'))
+        ),
+        n_ser=Count('datafile', filter=Q(datafile__file_type__exact='SER')),
+        n_light=Count('datafile', filter=get_effective_exposure_type_filter('LI', 'datafile__')),
+        n_flat=Count('datafile', filter=get_effective_exposure_type_filter('FL', 'datafile__')),
+        n_dark=Count('datafile', filter=get_effective_exposure_type_filter('DA', 'datafile__')),
+        n_calibration=Count('datafile', filter=get_calibration_exposure_type_filter('datafile__')),
+        expo_time=Coalesce(
+            Sum('datafile__exptime', filter=Q(datafile__exptime__gt=0)),
+            Value(0.0), output_field=FloatField(),
+        ),
+        light_expo_time=Coalesce(
+            Sum(
+                'datafile__exptime',
+                filter=Q(datafile__exptime__gt=0) & get_effective_exposure_type_filter('LI', 'datafile__')
+            ),
+            Value(0.0), output_field=FloatField(),
+        ),
+        n_datafiles=Count('datafile'),
+        first_obs_date=Subquery(valid_files.order_by('hjd').values('obs_date')[:1]),
+        last_obs_date=Subquery(valid_files.order_by('-hjd').values('obs_date')[:1]),
+    )
+
+
+def _run_time_string(obs_date) -> str:
+    """ISO-8601 string of a file's obs_date for RunSerializer.start_time/end_time (None: no valid file)."""
+    if obs_date is not None:
+        try:
+            if hasattr(obs_date, 'isoformat'):
+                if timezone.is_naive(obs_date):
+                    obs_date = timezone.make_aware(obs_date, timezone.get_current_timezone())
+                return obs_date.isoformat()
+            if isinstance(obs_date, str):
+                return obs_date
+        except Exception:
+            pass
+    return '2000-01-01T00:00:00Z'
+
 
 def runs_instruments(run_ids):
     """
@@ -339,39 +401,23 @@ class RunSerializer(ModelSerializer):
 
     @extend_schema_field(OpenApiTypes.STR)
     def get_start_time(self, obj) -> str:
-        # Return ISO-8601 timestamp
-        data_files = obj.datafile_set.filter(hjd__gt=2451545).order_by('hjd')
-        if data_files.exists():
-            dt = data_files.first().obs_date
-            try:
-                if hasattr(dt, 'isoformat'):
-                    if timezone.is_naive(dt):
-                        dt = timezone.make_aware(dt, timezone.get_current_timezone())
-                    return dt.isoformat()
-                if isinstance(dt, str):
-                    return dt
-            except Exception:
-                pass
-            return '2000-01-01T00:00:00Z'
-        return '2000-01-01T00:00:00Z'
+        # ISO-8601 timestamp of the earliest file; annotated by annotate_run_list_fields, else queried
+        if hasattr(obj, 'first_obs_date'):
+            return _run_time_string(obj.first_obs_date)
+        return _run_time_string(
+            obj.datafile_set.filter(hjd__gt=_MIN_VALID_HJD).order_by('hjd')
+            .values_list('obs_date', flat=True).first()
+        )
 
     @extend_schema_field(OpenApiTypes.STR)
     def get_end_time(self, obj) -> str:
-        # Return ISO-8601 timestamp
-        data_files = obj.datafile_set.filter(hjd__gt=2451545).order_by('-hjd')
-        if data_files.exists():
-            dt = data_files.first().obs_date
-            try:
-                if hasattr(dt, 'isoformat'):
-                    if timezone.is_naive(dt):
-                        dt = timezone.make_aware(dt, timezone.get_current_timezone())
-                    return dt.isoformat()
-                if isinstance(dt, str):
-                    return dt
-            except Exception:
-                pass
-            return '2000-01-01T00:00:00Z'
-        return '2000-01-01T00:00:00Z'
+        # ISO-8601 timestamp of the latest file; annotated by annotate_run_list_fields, else queried
+        if hasattr(obj, 'last_obs_date'):
+            return _run_time_string(obj.last_obs_date)
+        return _run_time_string(
+            obj.datafile_set.filter(hjd__gt=_MIN_VALID_HJD).order_by('-hjd')
+            .values_list('obs_date', flat=True).first()
+        )
 
     @extend_schema_field(ObjectSimpleSerializer(many=True))
     def get_objects(self, obj) -> list:
