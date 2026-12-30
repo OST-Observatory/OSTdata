@@ -108,3 +108,6 @@ class ClassifierInitTest(TestCase):
 
     def test_explicit_temperature_is_passed(self):
         self.assertEqual(self._init(ML_EXPOSURE_TYPE_TEMPERATURE=0.9)['temperature'], 0.9)
+
+    def test_target_size_is_int_tuple(self):
+        self.assertEqual(self._init(ML_EXPOSURE_TYPE_TARGET_SIZE=['512', '384'])['target_size'], (512, 384))
