@@ -451,6 +451,37 @@ Activate this configuration file with:
 sudo a2enconf data_archive
 ```
 
+### Compression (recommended)
+
+JavaScript, CSS and the API's JSON compress to 15–30 % of their size (the object list: 114 KB → ~15 KB).
+Check whether the server already compresses:
+
+```
+curl -s -o /dev/null -D - -H 'Accept-Encoding: br, gzip' https://<host>/data_archive/ | grep -i content-encoding
+curl -s -o /dev/null -D - -H 'Accept-Encoding: br, gzip' 'https://<host>/data_archive/api/objects/?limit=25' | grep -i content-encoding
+```
+
+No `content-encoding: br` or `gzip` in the output: enable `mod_deflate` (and `mod_brotli`, Apache ≥ 2.4.26)
+
+```
+sudo a2enmod deflate brotli
+```
+
+and add to `data_archive.conf` (or the virtual host):
+
+```
+<IfModule mod_brotli.c>
+    AddOutputFilterByType BROTLI_COMPRESS text/html text/css text/plain application/javascript text/javascript application/json image/svg+xml
+</IfModule>
+<IfModule !mod_brotli.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/plain application/javascript text/javascript application/json image/svg+xml
+</IfModule>
+```
+
+Images, FITS files and ZIP downloads are not in the list (already compressed or binary). `application/json`
+also covers the proxied API responses; they carry no secrets in the body (the CSRF token is a cookie), so
+compressing them is not a BREACH risk.
+
 ### 4. Restart the Apache server
 
 Restart the Apache web server so that the changes take into effect:
