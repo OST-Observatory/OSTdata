@@ -453,7 +453,7 @@ sudo a2enconf data_archive
 
 ### Compression (recommended)
 
-JavaScript, CSS and the API's JSON compress to 15–30 % of their size (the object list: 114 KB → ~15 KB).
+JavaScript, CSS and the API's JSON compress to roughly 10–30 % of their size (object list, 25 per page: 114 KB → 12 KB with gzip).
 Check whether the server already compresses:
 
 ```
