@@ -5,7 +5,7 @@ import exifread
 import pytz
 from astropy.time import Time
 
-from obs_run.analyze_fits_header import is_placeholder_instrument
+from obs_run.analyze_fits_header import UNKNOWN_HJD, is_placeholder_instrument
 from obs_run.exposure_type import format_default_exposure_type
 from obs_run.utils import should_allow_auto_update
 
@@ -28,23 +28,18 @@ def analyze_image(datafile):
     #   Get EXIF data
     tags = exifread.process_file(f)
 
-    #   Get observation time and date
+    #   Get observation time and date (camera clock in local time); unknown without a readable EXIF date
+    obs_date, jd = '', UNKNOWN_HJD
     try:
-        obs_date = tags['EXIF DateTimeOriginal'].values
+        naive = datetime.strptime(str(tags['EXIF DateTimeOriginal'].values), "%Y:%m:%d %H:%M:%S")
     except Exception:
-        obs_date = '2000:01:01 01:00:00'
-
-    #   Local timezone
-    local = pytz.timezone("Europe/Berlin")
-
-    #   Convert date and time to datetime object and then to UTC
-    naive = datetime.strptime(obs_date, "%Y:%m:%d %H:%M:%S")
-    local_dt = local.localize(naive, is_dst=None)
-    utc_dt = local_dt.astimezone(pytz.utc)
-    obs_date = utc_dt.strftime("%Y-%m-%d %H:%M:%S")
-
-    #   Calculate JD
-    jd = Time(obs_date, format='iso', scale='utc').jd
+        naive = None
+    if naive is not None:
+        #   Convert to UTC (is_dst=False: an ambiguous/non-existent local time at the DST switch must
+        #   not abort the analysis)
+        local_dt = pytz.timezone("Europe/Berlin").localize(naive, is_dst=False)
+        obs_date = local_dt.astimezone(pytz.utc).strftime("%Y-%m-%d %H:%M:%S")
+        jd = Time(obs_date, format='iso', scale='utc').jd
 
     #   Exposure time
     try:
@@ -89,9 +84,8 @@ def analyze_video(datafile):
     try:
         mtime = os.path.getmtime(datafile.datafile)
     except Exception:
-        # Fallback to a constant default if mtime can't be read
-        obs_date = '2000-01-01 00:00:00'
-        jd = Time(obs_date, format='iso', scale='utc').jd
+        # Observation time unknown
+        obs_date, jd = '', UNKNOWN_HJD
     else:
         t = Time(mtime, format='unix', scale='utc')
         dt = t.to_datetime()
@@ -136,8 +130,7 @@ def analyze_ser(datafile):
         obs_date = strftime("%Y-%m-%d %H:%M:%S")
         jd = Time(obs_date, format='iso', scale='utc').jd
     else:
-        obs_date = '2000-01-01 00:00:00'
-        jd = Time(obs_date, format='iso', scale='utc').jd
+        obs_date, jd = '', UNKNOWN_HJD
 
     #   Image size
     naxis1 = float(header['ImageWidth'])
