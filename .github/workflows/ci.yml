@@ -90,7 +90,13 @@ jobs:
         run: |
           # Exclude the commit-pinned VCS ML dependency (not resolvable by pip-audit).
           grep -v '^git+' requirements.txt > /tmp/requirements-audit.txt
-          pip-audit -r /tmp/requirements-audit.txt
+          # Known vulnerabilities without a fixed release yet (checked 2026-12-30);
+          # remove the ignore and bump the pin once a fix is published:
+          # - CVE-2026-137940 pillow 13.0.0: ImageMath only, not used by OSTdata
+          # - CVE-2026-92786 lightgbm 4.7.0: crafted model files only; models are our own
+          pip-audit -r /tmp/requirements-audit.txt \
+            --ignore-vuln CVE-2026-137940 \
+            --ignore-vuln CVE-2026-92786
 
   frontend:
     runs-on: ubuntu-latest
@@ -101,7 +107,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Install
