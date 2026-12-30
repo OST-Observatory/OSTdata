@@ -44,3 +44,13 @@ rm bokeh-<old version>.min.js
 ```
 
 Then set `VITE_BOKEH_VERSION` in `.env`, update the fallback in `src/utils/bokeh.js` and the table above, run `npm run build` and `python manage.py collectstatic`.
+
+## Icons
+
+Material Design Icons are SVG paths from `@mdi/js`, not the `@mdi/font` webfont: only the icons in use are
+bundled. Use them by name as before (`<v-icon>mdi-tag-outline</v-icon>`, `prepend-icon="mdi-download"`,
+`icon: 'mdi-check'` in scripts). `npm run dev` and `npm run build` first run
+`scripts/generate-mdi-icons.mjs`, which collects the `mdi-…` names in `src/` plus the icons of Vuetify's own
+components and writes `src/plugins/mdi-icons.generated.js` (commit it with the component). A name that does
+not exist in `@mdi/js` stops the script with an error; `tests/mdi-icons.test.mjs` fails when the generated
+file is out of date. Icon names built at runtime (`'mdi-' + x`) are not found: write them out.

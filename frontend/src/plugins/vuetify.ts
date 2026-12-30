@@ -1,5 +1,4 @@
 // Styles
-import '@mdi/font/css/materialdesignicons.css'
 import 'vuetify/styles'
 import '@/styles/base.css'
 import '@/styles/switch-contrast.css'
@@ -11,6 +10,7 @@ import '@/styles/forms.css'
 // Vuetify
 import { createVuetify, type ThemeDefinition } from 'vuetify'
 import { ITEMS_PER_PAGE_OPTIONS } from '@/utils/pagination'
+import { mdiSvg } from './mdi-svg-icons'
 
 /*
  * Categorical colors for chips that tell categories apart (exposure types, spectrographs, cameras):
@@ -203,6 +203,11 @@ const darkTheme: ThemeDefinition = {
 }
 
 export default createVuetify({
+  // "mdi-..." names and Vuetify's mdi aliases as SVG paths of the icons in use (no 7,400-icon webfont)
+  icons: {
+    defaultSet: 'mdi',
+    sets: { mdi: mdiSvg },
+  },
   theme: {
     defaultTheme: 'ostdata',
     themes: {

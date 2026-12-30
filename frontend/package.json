@@ -4,12 +4,14 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/generate-mdi-icons.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/generate-mdi-icons.mjs",
     "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@mdi/font": "^7.4.47",
+    "@mdi/js": "^7.4.47",
     "@vue/devtools-api": "^8.2.1",
     "aladin-lite": "3.9.5",
     "pinia": "^4.1.1",

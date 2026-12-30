@@ -936,7 +936,7 @@ const MAINTENANCE_SECTIONS = [
   {
     key: 'pipeline',
     title: 'Stats & plate solving',
-    icon: 'mdi-pipeline',
+    icon: 'mdi-pipe',
     tasks: [
       {
         id: 'dashboard',
