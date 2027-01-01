@@ -10,6 +10,7 @@ from django.conf import settings
 from django.test import TestCase, override_settings
 from PIL import Image
 from rest_framework.test import APITestCase
+from scipy import ndimage
 
 from objects.models import Object
 from obs_run.models import DataFile, ObservationRun
@@ -124,9 +125,49 @@ class SkyViewBlockAveragingTest(APITestCase):
         image = self.client.get(f'/api/runs/datafiles/{datafile.pk}/sky/image/?w=256')
         with Image.open(BytesIO(image.content)) as img:
             self.assertEqual((view['wcs']['NAXIS1'], view['wcs']['NAXIS2']), img.size)
-        # 4 x 4 blocks over 1100 x 700 px: the preview spans exactly that part of the image
+        # 4 x 4 blocks over 1100 x 700 px: the preview spans exactly that part of the image. Aladin counts
+        # y from the bottom JPEG row, which is the last covered FITS row (y = 700)
         header = datafile_wcs_header(datafile)
         np.testing.assert_allclose(
-            _wcs(view['wcs']).all_pix2world([[img.size[0] + 0.5, img.size[1] + 0.5]], 1)[0],
+            _wcs(view['wcs']).all_pix2world([[img.size[0] + 0.5, 0.5]], 1)[0],
             _wcs(header).all_pix2world([[1100.5, 700.5]], 1)[0], atol=1e-9,
         )
+
+
+class SkyViewOrientationTest(APITestCase):
+    """The WCS sent to Aladin must match the JPEG in Aladin's convention: JPEG top row = y = NAXIS2.
+    Before, the image appeared mirrored along its y axis against the sky survey."""
+
+    @override_settings(SER_THUMBNAIL_CACHE_DIR=tempfile.mkdtemp())
+    def test_marker_at_fits_pixel_1_1_is_placed_at_its_sky_position(self):
+        root = Path(settings.DATA_DIRECTORY)
+        root.mkdir(parents=True, exist_ok=True)
+        path = Path(tempfile.mkdtemp(dir=root)) / 'marker.fits'
+        data = np.random.default_rng(3).normal(1000, 5, (300, 400)).astype(np.float32)
+        data[:20, :20] = 60000  # around FITS pixel (1, 1): first columns of the first rows
+        fits.PrimaryHDU(data).writeto(path)
+        run = ObservationRun.objects.create(name='2026-11-01', is_public=True)
+        # Rotated by 30 deg, so a flip in x or y would move the marker to another sky position
+        datafile = DataFile.objects.create(
+            observation_run=run, datafile=str(path), file_type='FITS', naxis1=400, naxis2=300, plate_solved=True,
+            content_hash='marker', wcs_crval1=83.82, wcs_crval2=-5.39, wcs_crpix1=200.5, wcs_crpix2=150.5,
+            **{f'wcs_{k.lower()}': v * 10 for k, v in FULL.items() if k.startswith('CD')},
+        )
+        view = self.client.get(f'/api/runs/datafiles/{datafile.pk}/sky/?w=256').json()
+        image = self.client.get(f'/api/runs/datafiles/{datafile.pk}/sky/image/?w=256')
+        with Image.open(BytesIO(image.content)) as img:
+            pixels = np.asarray(img.convert('L'), dtype=float)
+        height, width = pixels.shape
+        # The marker is in the top left corner of the JPEG (first FITS row on top, like the thumbnails)
+        # (largest bright area: the ZScale stretch also saturates single noise pixels)
+        labels, _ = ndimage.label(pixels > 230)
+        largest = np.argmax(np.bincount(labels.ravel())[1:]) + 1
+        rows, cols = np.nonzero(labels == largest)
+        self.assertLess(rows.max(), height * 0.15)
+        self.assertLess(cols.max(), width * 0.15)
+        # Centre of the marker: JPEG row r (0 = top) is Aladin y = height - r
+        x_aladin, y_aladin = cols.mean() + 1, height - rows.mean()
+        marker_sky = _wcs(view['wcs']).all_pix2world([[x_aladin, y_aladin]], 1)[0]
+        expected = _wcs(datafile_wcs_header(datafile)).all_pix2world([[10.5, 10.5]], 1)[0]
+        # About one preview pixel (16"); mirrored, the marker would be ~0.8 deg away
+        np.testing.assert_allclose(marker_sky, expected, atol=0.01)
