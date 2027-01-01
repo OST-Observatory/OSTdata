@@ -1813,139 +1813,45 @@ const loadAvailableTags = async () => {
   }
 }
 
-const initializeAladinLite = () => {
+const showSkyMapMessage = (lines) => {
+  const aladinDiv = document.getElementById('aladin-lite-div')
+  if (aladinDiv) {
+    aladinDiv.innerHTML = `
+      <div style="padding: 20px; text-align: center; color: rgba(var(--v-theme-on-surface), 0.7);">
+        ${lines.map((line) => `<p>${line}</p>`).join('')}
+      </div>
+    `
+  }
+  aladinLoading.value = false
+}
+
+// Aladin Lite from the pinned npm package (same as SkyViewDialog.vue), loaded on first use as a separate
+// chunk; only the survey tiles come from the CDS/HiPS servers
+const initializeAladinLite = async () => {
+  const ra = object.value?.ra
+  const dec = object.value?.dec
   // Check if coordinates are available
-  if (!object.value?.ra || !object.value?.dec) {
+  if (!ra || !dec) {
+    showSkyMapMessage(['No coordinates available for sky map'])
+    return
+  }
+  try {
+    const A = (await import('aladin-lite')).default
+    await A.init
     const aladinDiv = document.getElementById('aladin-lite-div')
-    if (aladinDiv) {
-      aladinDiv.innerHTML = `
-        <div style="padding: 20px; text-align: center; color: rgba(var(--v-theme-on-surface), 0.7);">
-          <p>No coordinates available for sky map</p>
-        </div>
-      `
-    }
+    if (!aladinDiv) return
+    A.aladin(aladinDiv, {
+      survey: 'P/DSS2/color',
+      fov: 0.5,
+      target: `${ra} ${dec}`,
+      showZoomControl: false,
+      showLayersControl: false,
+      showFrame: false,
+    })
     aladinLoading.value = false
-    return
-  }
-
-  // The script comes from the CDS server: when that is down the request neither loads nor fails for
-  // minutes, so give up after a fixed time instead of spinning forever. A late load is ignored.
-  const LOAD_TIMEOUT_MS = 15000
-  let settled = false
-  const loadTimer = setTimeout(() => handleLoadError('timeout'), LOAD_TIMEOUT_MS)
-
-  // Helper function to initialize Aladin using A.init promise
-  const initAladin = () => {
-    if (settled) return
-    if (window.A && window.A.init) {
-      window.A.init
-        .then(() => {
-          if (settled) return
-          settled = true
-          clearTimeout(loadTimer)
-          try {
-            window.A.aladin('#aladin-lite-div', {
-              survey: 'P/DSS2/color',
-              fov: 0.5,
-              target: `${object.value.ra} ${object.value.dec}`,
-              showZoomControl: false,
-              showLayersControl: false,
-              showGotoControl: false,
-              showFrame: false
-            })
-            aladinLoading.value = false
-          } catch (error) {
-            console.error('Error initializing Aladin Lite:', error)
-            const aladinDiv = document.getElementById('aladin-lite-div')
-            if (aladinDiv) {
-              aladinDiv.innerHTML = `
-                <div style="padding: 20px; text-align: center; color: rgba(var(--v-theme-on-surface), 0.7);">
-                  <p>Sky Map not available</p>
-                  <p>Coordinates: ${formatRA(object.value.ra)} ${formatDec(object.value.dec)}</p>
-                </div>
-              `
-            }
-            aladinLoading.value = false
-          }
-        })
-        .catch((error) => {
-          console.error('Error waiting for Aladin initialization:', error)
-          handleLoadError()
-        })
-    } else {
-      // A.init not available yet, wait and retry
-      const maxRetries = 100 // 100 retries * 100ms = 10 seconds timeout
-      let retryCount = 0
-      const checkAndInit = () => {
-        if (window.A && window.A.init) {
-          initAladin()
-        } else if (retryCount < maxRetries) {
-          retryCount++
-          setTimeout(checkAndInit, 100)
-        } else {
-          handleLoadError()
-        }
-      }
-      checkAndInit()
-    }
-  }
-
-  // Check if script is already loaded
-  if (window.A && window.A.init) {
-    // Script already loaded, initialize directly
-    initAladin()
-    return
-  }
-
-  // Check if script is already being loaded
-  const existingScript = document.querySelector('script[src*="aladin.js"]')
-  if (existingScript) {
-    // Script is already being loaded, wait for it
-    const maxRetries = 100
-    let retryCount = 0
-    const waitForScript = () => {
-      if (window.A && window.A.init) {
-        initAladin()
-      } else if (retryCount < maxRetries) {
-        retryCount++
-        setTimeout(waitForScript, 100)
-      } else {
-        handleLoadError()
-      }
-    }
-    waitForScript()
-    return
-  }
-
-  // Load the script dynamically
-  const script = document.createElement('script')
-  script.type = 'text/javascript'
-  script.src = 'https://aladin.cds.unistra.fr/AladinLite/api/v3/latest/aladin.js'
-  script.charset = 'utf-8'
-  script.onload = () => {
-    // Wait for A.init to be available
-    initAladin()
-  }
-  script.onerror = () => {
-    handleLoadError()
-  }
-  document.head.appendChild(script)
-
-  function handleLoadError(reason) {
-    if (settled) return
-    settled = true
-    clearTimeout(loadTimer)
-    console.warn('Aladin Lite script failed to load or initialize', reason || '')
-    const aladinDiv = document.getElementById('aladin-lite-div')
-    if (aladinDiv) {
-      aladinDiv.innerHTML = `
-        <div style="padding: 20px; text-align: center; color: rgba(var(--v-theme-on-surface), 0.7);">
-          <p>Sky Map could not be loaded${reason === 'timeout' ? ' (sky map service not reachable)' : ''}</p>
-          <p>Coordinates: ${formatRA(object.value.ra)} ${formatDec(object.value.dec)}</p>
-        </div>
-      `
-    }
-    aladinLoading.value = false
+  } catch (error) {
+    console.error('Error initializing Aladin Lite:', error)
+    showSkyMapMessage(['Sky Map not available', `Coordinates: ${formatRA(ra)} ${formatDec(dec)}`])
   }
 }
 

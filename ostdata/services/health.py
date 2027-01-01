@@ -227,10 +227,11 @@ def gather_admin_health() -> Dict[str, Any]:
     except Exception as e:
         data['watchdog'] = {'available': False, 'error': str(e)}
 
-    # AladinLite availability (simple HTTP ping to CDN)
+    # Sky map survey tiles: Aladin Lite itself is bundled (npm), but the DSS2 color tiles of the object
+    # page and the sky view come from the CDS HiPS server (key 'aladin' kept for the admin UI)
+    aladin_url = 'https://alasky.cds.unistra.fr/DSS/DSSColor/properties'
     try:
         import urllib.request  # type: ignore
-        aladin_url = 'https://aladin.cds.unistra.fr/AladinLite/api/v3/latest/aladin.js'
         t0 = _time.time()
         req = urllib.request.Request(aladin_url, method='HEAD')
         with urllib.request.urlopen(req, timeout=2.5) as resp:  # nosec - external status check
@@ -246,7 +247,7 @@ def gather_admin_health() -> Dict[str, Any]:
         data['aladin'] = {
             'ok': False,
             'latency_ms': None,
-            'url': 'https://aladin.cds.unistra.fr/AladinLite/api/v3/latest/aladin.js',
+            'url': aladin_url,
             'error': str(e),
         }
 

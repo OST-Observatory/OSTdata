@@ -426,7 +426,7 @@ const serviceCards = computed(() => {
     },
     {
       key: 'aladin',
-      title: 'Aladin',
+      title: 'Sky map tiles (CDS)',
       icon: 'mdi-telescope',
       avatarColor: 'purple',
       statusColor: aladin.statusColor,

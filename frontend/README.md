@@ -20,8 +20,10 @@ VITE_TIME_ZONE=
 
 ## Vendored assets
 
-Third-party browser assets are self-hosted from `public/vendor/` (no third-party CDN requests).
-Exception: Aladin Lite (sky view) is intentionally loaded from CDS Strasbourg.
+Third-party browser assets are self-hosted from `public/vendor/` or bundled from npm (no third-party CDN
+requests for code). Aladin Lite comes from the pinned npm package `aladin-lite` (object page sky map and
+sky view dialog, loaded on first use as a separate chunk); only its survey tiles (HiPS) are loaded from
+the CDS servers at runtime.
 
 | File | Version | Source | SHA-256 |
 |------|---------|--------|---------|
