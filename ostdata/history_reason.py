@@ -35,6 +35,7 @@ REASON_TASK_SPECTROGRAPH_RULES = 'task:spectrograph_rules'
 REASON_TASK_SPECTROGRAPH_SUGGESTION = 'task:spectrograph_suggestion'
 REASON_TASK_BACKFILL_CAMERA_INFO = 'task:backfill_camera_info'
 REASON_TASK_BACKFILL_FILTERS = 'task:backfill_filters'
+REASON_TASK_PLACEHOLDER_DATES = 'task:fix_placeholder_dates'
 
 
 def set_instance_change_reason(instance, reason: str | None) -> None:
