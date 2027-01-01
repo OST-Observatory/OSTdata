@@ -232,10 +232,6 @@ class DataFile(models.Model):
         null=True,
         help_text='Exposure type manually set by user',
     )
-    exposure_type_user_override = models.BooleanField(
-        default=False,
-        help_text='Override flag to prevent automatic updates to user-set exposure type',
-    )
 
     #   Spectroscopy?
     spectroscopy = models.BooleanField(default=False)

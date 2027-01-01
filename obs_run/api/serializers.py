@@ -525,7 +525,6 @@ class DataFileSerializer(ModelSerializer):
             # User-set exposure type
             'exposure_type_user',
             'exposure_type_user_display',
-            'exposure_type_user_override',
             'tags',
             'tag_ids',
             # 'added_by',
@@ -658,8 +657,7 @@ class DataFileSerializer(ModelSerializer):
         request = self.context.get('request')
         if request and not (request.user.is_superuser or request.user.has_perm('users.acl_runs_edit')):
             for field_name in ['exposure_type_override', 'spectroscopy_override', 'spectrograph_override',
-                             'instrument_override', 'telescope_override', 'status_parameters_override',
-                             'exposure_type_user_override']:
+                             'instrument_override', 'telescope_override', 'status_parameters_override']:
                 if field_name in self.fields:
                     self.fields[field_name].read_only = True
 

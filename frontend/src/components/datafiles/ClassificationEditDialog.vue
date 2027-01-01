@@ -29,14 +29,6 @@
             hint="A manual type takes precedence over name rule, header and classifier. 'None' falls back to them."
             persistent-hint
             variant="outlined"
-            class="mb-1"
-          />
-          <v-checkbox
-            v-model="form.exposureOverride"
-            :disabled="form.exposureType === UNCHANGED"
-            label="Set override flag for the exposure type"
-            density="compact"
-            hide-details
             class="mb-3"
           />
         </template>
@@ -117,7 +109,7 @@ function reset() {
     exposureType: row ? (row.exposure_type_user || NONE) : UNCHANGED,
     spectrograph: row ? (row.spectrograph || 'N') : UNCHANGED,
   }
-  form.value = { ...initial.value, exposureOverride: true, spectrographOverride: true }
+  form.value = { ...initial.value, spectrographOverride: true }
 }
 
 watch(() => props.modelValue, (open) => { if (open) reset() }, { immediate: true })
@@ -129,7 +121,6 @@ const payload = computed(() => {
   if (props.canExposureType && form.value.exposureType !== initial.value.exposureType
       && form.value.exposureType !== UNCHANGED) {
     data.exposure_type_user = form.value.exposureType === NONE ? null : form.value.exposureType
-    data.exposure_type_user_override = form.value.exposureOverride
   }
   if (props.canSpectrograph && form.value.spectrograph !== initial.value.spectrograph
       && form.value.spectrograph !== UNCHANGED) {

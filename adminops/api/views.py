@@ -1564,8 +1564,7 @@ def admin_update_exposure_type_user(request, pk):
 
     Body:
     {
-        "exposure_type_user": "LI",
-        "exposure_type_user_override": true
+        "exposure_type_user": "LI"
     }
     """
     try:
@@ -1573,12 +1572,10 @@ def admin_update_exposure_type_user(request, pk):
     except DataFile.DoesNotExist:
         return Response({"detail": "Not found"}, status=404)
 
-    override = request.data.get('exposure_type_user_override', False)
     try:
         update_classification(
             [datafile],
             exposure_type_user=request.data.get('exposure_type_user') if 'exposure_type_user' in request.data else UNCHANGED,
-            exposure_type_user_override=override if isinstance(override, bool) else None,
         )
     except ClassificationError as e:
         return Response({"detail": str(e)}, status=400)
@@ -1644,7 +1641,6 @@ def admin_update_classification(request):
     {
         "ids": [1, 2, 3],
         "exposure_type_user": "DA",          # null clears the manual type (needs acl_datafiles_exposure_type_user)
-        "exposure_type_user_override": true,
         "spectrograph": "N",                 # needs acl_datafiles_spectrograph
         "spectrograph_override": true
     }
@@ -1656,7 +1652,7 @@ def admin_update_classification(request):
     if len(ids) > MAX_BULK_CLASSIFICATION_IDS:
         return Response({'detail': f'At most {MAX_BULK_CLASSIFICATION_IDS} ids per request'}, status=400)
 
-    exposure_keys = {'exposure_type_user', 'exposure_type_user_override'} & set(data)
+    exposure_keys = {'exposure_type_user'} & set(data)
     spectrograph_keys = {'spectrograph', 'spectrograph_override'} & set(data)
     if not exposure_keys and not spectrograph_keys:
         return Response({'detail': 'Nothing to update'}, status=400)
@@ -1674,7 +1670,6 @@ def admin_update_classification(request):
         updated = update_classification(
             datafiles,
             exposure_type_user=data.get('exposure_type_user') if 'exposure_type_user' in data else UNCHANGED,
-            exposure_type_user_override=_flag('exposure_type_user_override'),
             spectrograph=data.get('spectrograph') if 'spectrograph' in data else UNCHANGED,
             spectrograph_override=_flag('spectrograph_override'),
         )

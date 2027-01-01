@@ -18,7 +18,6 @@ logger = logging.getLogger(__name__)
 # Override flag -> fields it protects: copied from a duplicate when only the duplicate has the override
 _OVERRIDES = {
     'exposure_type_override': ('exposure_type',),
-    'exposure_type_user_override': ('exposure_type_user',),
     'spectrograph_override': ('spectrograph',),
     'instrument_override': ('instrument',),
     'telescope_override': ('telescope',),
@@ -56,7 +55,7 @@ def _copies(keeper, duplicate):
     for flag, fields in _OVERRIDES.items():
         if getattr(duplicate, flag) and not getattr(keeper, flag):
             copies[flag] = (flag, *fields)
-    if duplicate.exposure_type_user and not keeper.exposure_type_user and 'exposure_type_user_override' not in copies:
+    if duplicate.exposure_type_user and not keeper.exposure_type_user:
         copies['exposure_type_user'] = ('exposure_type_user',)
     return copies
 

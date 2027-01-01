@@ -521,8 +521,8 @@ export const api = {
     method: 'PATCH',
     body: JSON.stringify(data),
   }),
-  // Bulk update; only keys present in data are changed (exposure_type_user, exposure_type_user_override,
-  // spectrograph, spectrograph_override)
+  // Bulk update; only keys present in data are changed (exposure_type_user, spectrograph,
+  // spectrograph_override)
   updateClassification: (ids, data) => fetchWithAuth('/admin/datafiles/classification/', {
     method: 'POST',
     body: JSON.stringify({ ids, ...data }),
