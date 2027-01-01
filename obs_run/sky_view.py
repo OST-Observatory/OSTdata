@@ -3,8 +3,10 @@ Sky view of plate-solved FITS files (Aladin Lite in the frontend): a JPEG previe
 WCS, so Aladin places it on the sky, and the SIMBAD objects inside the field from the run's cached
 auxiliary objects (no live SIMBAD query: works during CDS outages).
 
-Image orientation: like the PNG thumbnails, the first FITS row is the top image row; Aladin reads
-image row 1 (top) as pixel y = 1, so the solver's WCS only needs to be scaled to the preview size.
+Image orientation: like the PNG thumbnails, the first FITS row (y = 1) is the top row of the JPEG. Aladin
+reads JPEG/PNG images in the FITS/AVM convention, top row = highest y (y = NAXIS2), so the WCS sent with
+the image is the scaled solver WCS flipped in y (aladin_wcs). Without the flip the image appeared mirrored
+along its own y axis: north-south for frames aligned with RA/Dec, east-west for frames rotated by 90 deg.
 """
 from __future__ import annotations
 
@@ -111,6 +113,19 @@ def scaled_wcs(header, width, height, covered=None):
         'CD2_1': header['CD2_1'] / sx, 'CD2_2': header['CD2_2'] / sy,
     })
     return scaled
+
+
+def aladin_wcs(header):
+    """
+    WCS of a preview whose first row is the top JPEG row (scaled_wcs) for Aladin, which counts y from the
+    bottom row: y_aladin = NAXIS2 + 1 - y, so CRPIX2 is mirrored and the y columns of CD change sign.
+    """
+    flipped = dict(header)
+    flipped.update({
+        'CRPIX2': header['NAXIS2'] + 1 - header['CRPIX2'],
+        'CD1_2': -header['CD1_2'], 'CD2_2': -header['CD2_2'],
+    })
+    return flipped
 
 
 def _astropy_wcs(header):
@@ -246,7 +261,7 @@ def sky_view_payload(datafile, path, max_dim=DEFAULT_MAX_DIM):
     run = datafile.observation_run
     return {
         'available': True,
-        'wcs': scaled_wcs(header, width, height, covered),
+        'wcs': aladin_wcs(scaled_wcs(header, width, height, covered)),
         # Versioned image URL parameter: the browser may cache the image for good
         'image_version': f"{(datafile.content_hash or 'nohash')[:16]}-{max_dim}-v2",
         'center': {'ra': float(center[0]), 'dec': float(center[1])},
