@@ -11,6 +11,9 @@ from obs_run.utils import INSTRUMENT_CATALOG, normalize_instrument, should_allow
 
 logger = logging.getLogger(__name__)
 
+#   Observation time not known (model default of DataFile.hjd)
+UNKNOWN_HJD = -1.
+
 
 ############################################################################
 
@@ -27,36 +30,29 @@ def extract_fits_header_info(header):
     #   Initialize data array
     data = {}
 
-    #   HJD
-    if 'HJD' in header:
-        data['hjd'] = header['HJD']
-    elif 'BJD' in header:
-        data['hjd'] = header['BJD']
-    elif 'MJD' in header:
-        data['hjd'] = Time(header.get('MJD', 0.0), format='mjd', scale='utc').jd
-    elif 'DATE-OBS' in header:
-        date = header.get('DATE-OBS', '2000-00-00')
-        if 'T' not in date:
-            if 'UT' in header:
-                ut = header.get('UT', '00:00:00.0')
-                data['hjd'] = Time(date + 'T' + ut, format='fits').jd
-        else:
-            data['hjd'] = Time(
-                header.get('DATE-OBS', '2000-00-00T00:00:00.0Z'),
-                format='fits'
-            ).jd
-    else:
-        data['hjd'] = 2400000
-
-    #   Obs. date
-    if 'DATE-OBS' in header:
-        date = header.get('DATE-OBS', '2000-00-00')
-        data['obs_date'] = date.replace('T', ' ')
-    else:
-        data['obs_date'] = Time(
-            header.get('hjd', 2400000),
-            format='jd'
-        ).iso
+    #   HJD and obs. date; unknown (-1, '') when the header has no usable time instead of a placeholder
+    #   date (formerly 1858-11-16, MJD 0), which showed up as observation date and first observation
+    data['hjd'] = UNKNOWN_HJD
+    data['obs_date'] = ''
+    date_obs = str(header.get('DATE-OBS', '') or '').strip()
+    if date_obs:
+        data['obs_date'] = date_obs.replace('T', ' ')
+    try:
+        if 'HJD' in header:
+            data['hjd'] = float(header['HJD'])
+        elif 'BJD' in header:
+            data['hjd'] = float(header['BJD'])
+        elif 'MJD' in header:
+            data['hjd'] = Time(float(header['MJD']), format='mjd', scale='utc').jd
+        elif date_obs:
+            if 'T' not in date_obs and header.get('UT'):
+                date_obs = f"{date_obs}T{header['UT']}"
+            data['hjd'] = Time(date_obs, format='fits').jd
+    except Exception as e:
+        logger.warning('Unreadable observation time in FITS header (DATE-OBS %r): %s', date_obs, e)
+        data['hjd'] = UNKNOWN_HJD
+    if not data['obs_date'] and data['hjd'] > 0:
+        data['obs_date'] = Time(data['hjd'], format='jd').iso
 
     #   Target
     data['objectname'] = header.get('OBJECT', '-')
@@ -543,8 +539,8 @@ def analyze_fits(datafile, save=True):
     header_data = extract_fits_header_info(header)
 
     #   Set basic values (check override flags for protected fields)
-    datafile.hjd = header_data.get('hjd', 2400000.)
-    datafile.obs_date = header_data.get('obs_date', '2000-00-00')
+    datafile.hjd = header_data.get('hjd', UNKNOWN_HJD)
+    datafile.obs_date = header_data.get('obs_date', '')
     datafile.exptime = header_data.get('exptime', 0.)
     datafile.ra = header_data.get('ra', -1)
     datafile.dec = header_data.get('dec', -1)

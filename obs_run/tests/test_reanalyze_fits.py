@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from io import StringIO
 from unittest.mock import patch
 
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import TestCase
 
 from objects.models import Object
@@ -72,6 +72,16 @@ class ReanalyzeFitsCommandTest(TestCase):
         self.assertEqual(DataFile.objects.get(pk=datafile.pk).exptime, -1)
 
 
+class ReanalyzeFitsGuardTest(TestCase):
+    def test_writing_needs_the_explicit_flag(self):
+        run = ObservationRun.objects.create(name='2026-10-04', is_public=True)
+        datafile = DataFile.objects.create(observation_run=run, datafile='/tmp/a.fits', file_type='FITS')
+        with fits_header(HEADER), self.assertRaisesMessage(CommandError, '--overwrite-all-header-fields'):
+            call_command('reanalyze_fits', '--skip-evaluation', stdout=StringIO())
+        self.assertEqual(DataFile.objects.get(pk=datafile.pk).exptime, -1)
+        self.assertEqual(datafile.history.count(), 1)
+
+
 class UnreadableFileTest(TestCase):
     """A missing or unreadable file (e.g. storage not mounted) must not reset the stored header values."""
 
@@ -113,6 +123,6 @@ class UnreadableFileTest(TestCase):
     def test_reanalyze_counts_the_file_as_error(self):
         out = StringIO()
         with self.assertLogs('obs_run', level='ERROR'):
-            call_command('reanalyze_fits', '--skip-evaluation', stdout=out)
+            call_command('reanalyze_fits', '--skip-evaluation', '--overwrite-all-header-fields', stdout=out)
         self.assert_unchanged()
 

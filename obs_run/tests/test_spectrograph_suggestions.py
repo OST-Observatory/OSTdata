@@ -156,7 +156,7 @@ class AdminClassificationApiTest(APITestCase):
         self.run.spectroscopy = True
         self.run.save()
 
-        response = self._bulk({'ids': ids, 'exposure_type_user': 'DA', 'exposure_type_user_override': True})
+        response = self._bulk({'ids': ids, 'exposure_type_user': 'DA'})
 
         self.assertEqual(response.json()['updated'], 10)
         values = set(DataFile.objects.filter(pk__in=ids).values_list('exposure_type_user', 'spectrograph'))

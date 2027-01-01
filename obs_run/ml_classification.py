@@ -84,11 +84,8 @@ class ExposureTypeClassifier:
             temperature = getattr(settings, 'ML_EXPOSURE_TYPE_TEMPERATURE', None)
             tta = getattr(settings, 'ML_EXPOSURE_TYPE_TTA', False)
             abstain_unknown = getattr(settings, 'ML_EXPOSURE_TYPE_ABSTAIN_UNKNOWN', True)
-            target_size = getattr(settings, 'ML_EXPOSURE_TYPE_TARGET_SIZE', [448, 448])
-            
-            # Convert target_size to tuple if it's a list
-            if isinstance(target_size, list):
-                target_size = tuple(target_size)
+            # (width, height) as ints, also when set as strings (e.g. without cast in a local settings file)
+            target_size = tuple(int(v) for v in getattr(settings, 'ML_EXPOSURE_TYPE_TARGET_SIZE', (448, 448)))
 
             options = {'temperature': temperature} if temperature is not None else {}
             self._classifier = ClassifierService(

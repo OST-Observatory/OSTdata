@@ -490,7 +490,7 @@ ML_EXPOSURE_TYPE_TEMPERATURE = env.float('ML_EXPOSURE_TYPE_TEMPERATURE', default
 ML_EXPOSURE_TYPE_TTA = env.bool('ML_EXPOSURE_TYPE_TTA', default=False)
 ML_EXPOSURE_TYPE_ABSTAIN_UNKNOWN = env.bool('ML_EXPOSURE_TYPE_ABSTAIN_UNKNOWN', default=True)
 ML_EXPOSURE_TYPE_SUPPORTED_FORMATS = env.list('ML_EXPOSURE_TYPE_SUPPORTED_FORMATS', default=['FITS', 'TIFF'])
-ML_EXPOSURE_TYPE_TARGET_SIZE = env.list('ML_EXPOSURE_TYPE_TARGET_SIZE', default=[448, 448])  # [width, height]
+ML_EXPOSURE_TYPE_TARGET_SIZE = env.list('ML_EXPOSURE_TYPE_TARGET_SIZE', cast=int, default=[448, 448])  # [width, height]
 ML_EXPOSURE_TYPE_ENABLED = env.bool('ML_EXPOSURE_TYPE_ENABLED', default=False)
 # How header, ML and user label combine into the effective exposure type (see obs_run/exposure_type.py):
 # 'header_first' (header wins, ML fills header gaps, disagreement -> UK) or 'agree' (legacy: ML must equal header)

@@ -34,7 +34,7 @@ def validate(exposure_type_user=UNCHANGED, spectrograph=UNCHANGED):
         raise ClassificationError(f'Invalid spectrograph. Must be one of: {sorted(SPECTROGRAPHS)}')
 
 
-def _update(datafile, exposure_type_user, exposure_type_user_override, spectrograph, spectrograph_override):
+def _update(datafile, exposure_type_user, spectrograph, spectrograph_override):
     """Apply the values to one file and save it; returns (saved, exposure type changed, spectrograph changed)."""
     fields = []
     exposure_changed = False
@@ -42,9 +42,6 @@ def _update(datafile, exposure_type_user, exposure_type_user_override, spectrogr
         datafile.exposure_type_user = exposure_type_user or None
         fields.append('exposure_type_user')
         exposure_changed = True
-    if exposure_type_user_override is not None:
-        datafile.exposure_type_user_override = exposure_type_user_override
-        fields.append('exposure_type_user_override')
 
     spectrograph_before = datafile.spectrograph
     if spectrograph is not UNCHANGED:
@@ -65,8 +62,8 @@ def _update(datafile, exposure_type_user, exposure_type_user_override, spectrogr
     return True, exposure_changed, datafile.spectrograph != spectrograph_before
 
 
-def update_classification(datafiles, exposure_type_user=UNCHANGED, exposure_type_user_override=None,
-                          spectrograph=UNCHANGED, spectrograph_override=None):
+def update_classification(datafiles, exposure_type_user=UNCHANGED, spectrograph=UNCHANGED,
+                          spectrograph_override=None):
     """
     Set manual exposure type and/or spectrograph for ``datafiles`` (``UNCHANGED``/None leaves a field as
     it is). Files set to Light get their object association re-evaluated; photometry/spectroscopy flags
@@ -78,7 +75,7 @@ def update_classification(datafiles, exposure_type_user=UNCHANGED, exposure_type
     updated = 0
     for datafile in datafiles:
         saved, exposure_changed, spectrograph_changed = _update(
-            datafile, exposure_type_user, exposure_type_user_override, spectrograph, spectrograph_override,
+            datafile, exposure_type_user, spectrograph, spectrograph_override,
         )
         if not saved:
             continue

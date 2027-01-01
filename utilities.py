@@ -1410,6 +1410,22 @@ def add_new_data_file(path_to_file, observation_run, print_to_terminal=False):
     return True
 
 
+#   Observation times up to J2000.0 are placeholders of files without a usable date (unknown: -1; older
+#   entries: 2400000 = 1858, 2000-01-01); the run/object API applies the same limit
+MIN_VALID_HJD = 2451545
+
+
+def update_first_hjd(obj, hjd):
+    """Set ``obj.first_hjd`` to ``hjd`` if that is an earlier valid observation time (not saved); returns
+    True if changed. Placeholder times are ignored and a placeholder ``first_hjd`` counts as unset."""
+    if hjd is None or hjd <= MIN_VALID_HJD or not should_allow_auto_update(obj, 'first_hjd'):
+        return False
+    if MIN_VALID_HJD < obj.first_hjd <= hjd:
+        return False
+    obj.first_hjd = hjd
+    return True
+
+
 def _set_main_target(data_file, name):
     """Set main_target and save it, only if it changes (no history entry otherwise)."""
     if data_file.main_target != name:
@@ -1618,13 +1634,8 @@ def _evaluate_data_file(data_file, observation_run, print_to_terminal=False, ski
                     if should_allow_auto_update(obj, 'is_main'):
                         obj.is_main = True
                     obj.save()
-                    # Update first_hjd only if override flag allows
-                    if should_allow_auto_update(obj, 'first_hjd'):
-                        if (obj.first_hjd == 0. or
-                                obj.first_hjd == -1. or
-                                data_file.hjd < obj.first_hjd):
-                            obj.first_hjd = data_file.hjd
-                            obj.save(update_fields=['first_hjd'])
+                    if update_first_hjd(obj, data_file.hjd):
+                        obj.save(update_fields=['first_hjd'])
             else:
                 obj = None
                 # # Fallback 1: strict name match
@@ -1656,11 +1667,8 @@ def _evaluate_data_file(data_file, observation_run, print_to_terminal=False, ski
                         update_fields.append('is_main')
 
                     #   Update JD the object was first observed
-                    if should_allow_auto_update(obj, 'first_hjd'):
-                        if (obj.first_hjd == 0. or
-                                obj.first_hjd > data_file.hjd):
-                            obj.first_hjd = data_file.hjd
-                            update_fields.append('first_hjd')
+                    if update_first_hjd(obj, data_file.hjd):
+                        update_fields.append('first_hjd')
 
                     if update_fields:
                         obj.save(update_fields=update_fields)
@@ -1703,7 +1711,7 @@ def _evaluate_data_file(data_file, observation_run, print_to_terminal=False, ski
                     dec=-1,
                     object_type='SO',
                     simbad_resolved=False,
-                    first_hjd=data_file.hjd,
+                    first_hjd=data_file.hjd if data_file.hjd > MIN_VALID_HJD else 0.,
                     is_main=True,
                 )
                 if not dry_run:
@@ -1874,7 +1882,7 @@ def _evaluate_data_file(data_file, observation_run, print_to_terminal=False, ski
                     dec=obj_dec,
                     object_type=object_type,
                     simbad_resolved=object_simbad_resolved,
-                    first_hjd=data_file.hjd,
+                    first_hjd=data_file.hjd if data_file.hjd > MIN_VALID_HJD else 0.,
                     is_main=True,
                 )
                 if not dry_run:

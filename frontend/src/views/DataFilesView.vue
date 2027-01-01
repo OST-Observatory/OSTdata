@@ -232,12 +232,9 @@
         </template>
 
         <template #item.exposure_type_user="{ item }">
-          <div v-if="item.exposure_type_user" class="d-flex align-center flex-wrap" style="gap: 4px">
-            <v-chip size="small" :color="getExposureTypeColor(item.exposure_type_user)" variant="flat">
-              {{ item.exposure_type_user_display || item.exposure_type_user }}
-            </v-chip>
-            <v-chip v-if="item.exposure_type_user_override" size="x-small" color="info" variant="flat">Override</v-chip>
-          </div>
+          <v-chip v-if="item.exposure_type_user" size="small" :color="getExposureTypeColor(item.exposure_type_user)" variant="flat">
+            {{ item.exposure_type_user_display || item.exposure_type_user }}
+          </v-chip>
           <span v-else class="text-medium-emphasis">—</span>
         </template>
 
