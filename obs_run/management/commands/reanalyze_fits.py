@@ -3,7 +3,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db.models import Q
 
 from obs_run.analyze_fits_header import analyze_fits
@@ -12,8 +12,17 @@ from utilities import evaluate_data_file
 
 logger = logging.getLogger(__name__)
 
+OVERWRITE_FLAG = '--overwrite-all-header-fields'
+
+
 class Command(BaseCommand):
-    help = 'Re-analyze FITS headers to populate new fields (ccd_temp, gain, egain, pedestal, etc.) and re-evaluate object associations'
+    help = (
+        'DANGEROUS, not for routine use: re-derives ALL header fields of ALL FITS files from the headers and '
+        're-evaluates object associations, overwriting stored values (exposure type, instrument, telescope, '
+        'observation time, coordinates, ...) in one go. For a data fix write a dedicated command that only '
+        'changes the affected fields (e.g. backfill_filters, backfill_camera_info, apply_spectrograph_rules). '
+        f'--dry-run only reports; writing requires {OVERWRITE_FLAG}.'
+    )
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -28,6 +37,12 @@ class Command(BaseCommand):
             help='Analyze headers and simulate object evaluation without saving; shows changes per field',
         )
         parser.add_argument(
+            OVERWRITE_FLAG,
+            action='store_true',
+            dest='overwrite',
+            help='Required to write: confirms that all header fields of all FITS files may be overwritten',
+        )
+        parser.add_argument(
             '--skip-evaluation',
             action='store_true',
             help='Skip object evaluation (only analyze FITS headers)',
@@ -37,7 +52,13 @@ class Command(BaseCommand):
         limit = options['limit']
         dry_run = options['dry_run']
         skip_evaluation = options['skip_evaluation']
-        
+        if not dry_run and not options['overwrite']:
+            raise CommandError(
+                'reanalyze_fits overwrites all header fields of all FITS files and re-assigns objects. Use '
+                '--dry-run to see what would change, prefer a dedicated command for a data fix, or pass '
+                f'{OVERWRITE_FLAG} if a full re-analysis is really intended.'
+            )
+
         # Only FITS files
         queryset = DataFile.objects.filter(
             Q(file_type__iexact='FITS') | 
